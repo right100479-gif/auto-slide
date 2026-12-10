@@ -1,0 +1,317 @@
+{
+  "checks": {
+    "hasBeatToggle": true,
+    "defaults": {
+      "snapEnabled": true,
+      "maxWaitMs": 400,
+      "sensitivity": "normal"
+    },
+    "lockedWhenIdle": false,
+    "planNear": {
+      "waitMs": 250,
+      "snapped": true,
+      "reason": "snap"
+    },
+    "planFar": {
+      "waitMs": 0,
+      "snapped": false,
+      "reason": "beat-too-far"
+    },
+    "planOff": {
+      "waitMs": 0,
+      "snapped": false,
+      "reason": "disabled"
+    },
+    "tempo122": {
+      "bpm": 121.8,
+      "conf": 1,
+      "contrast": 9.06
+    },
+    "tempoNoise": {
+      "bpm": 128.9,
+      "conf": 0.33,
+      "contrast": 1.18
+    },
+    "persisted": {
+      "snapEnabled": false,
+      "maxWaitMs": 600,
+      "sensitivity": "relaxed"
+    },
+    "toggleUiSynced": true,
+    "afterReset": {
+      "snapEnabled": false,
+      "maxWaitMs": 600,
+      "sensitivity": "relaxed"
+    },
+    "legacy": {
+      "counter": "2 / 3",
+      "trigger": "나의모든발걸음인도하시네",
+      "chorusTag": "후렴",
+      "keywords": 10,
+      "setlistItems": 1
+    }
+  },
+  "cases": [
+    {
+      "bpm": 90,
+      "tempo": {
+        "bpm": 90,
+        "confidence": 0.93,
+        "contrast": 6.63,
+        "period": 0.666,
+        "phase": 8.93
+      },
+      "status": "locked",
+      "recentBpms": [
+        90.1,
+        90.1,
+        90.1,
+        90,
+        90
+      ],
+      "lockedRatio": 0.461,
+      "bpmStats": {
+        "n": 19,
+        "median": 90.1,
+        "std": 0.07,
+        "p10": 90,
+        "p90": 90.2
+      },
+      "snapMarks": 1,
+      "totalMarks": 1,
+      "frames": 594,
+      "marks": [
+        {
+          "t": 6283,
+          "from": 0,
+          "to": 1,
+          "planned": {
+            "t": 6150,
+            "waitMs": 118
+          }
+        }
+      ],
+      "lags": [
+        15.3
+      ],
+      "finalIndex": 1,
+      "errors": [],
+      "label": "metronome_90bpm",
+      "truth_bpm": 90.0,
+      "condition_at": 5.0,
+      "snap_enabled": true,
+      "commit_lag_ms": 15
+    },
+    {
+      "bpm": 120,
+      "tempo": {
+        "bpm": 120,
+        "confidence": 0.95,
+        "contrast": 6.28,
+        "period": 0.5,
+        "phase": 9.765
+      },
+      "status": "locked",
+      "recentBpms": [
+        120,
+        120,
+        120,
+        120,
+        120
+      ],
+      "lockedRatio": 0.717,
+      "bpmStats": {
+        "n": 19,
+        "median": 120,
+        "std": 0.04,
+        "p10": 120,
+        "p90": 120.1
+      },
+      "snapMarks": 1,
+      "totalMarks": 1,
+      "frames": 594,
+      "marks": [
+        {
+          "t": 6283,
+          "from": 0,
+          "to": 1,
+          "planned": {
+            "t": 6150,
+            "waitMs": 127
+          }
+        }
+      ],
+      "lags": [
+        6.3
+      ],
+      "finalIndex": 1,
+      "errors": [],
+      "label": "loop_120bpm",
+      "truth_bpm": 120.0,
+      "condition_at": 5.0,
+      "snap_enabled": true,
+      "commit_lag_ms": 6
+    },
+    {
+      "bpm": 107.7,
+      "tempo": {
+        "bpm": 107.7,
+        "confidence": 1,
+        "contrast": 11.35,
+        "period": 0.557,
+        "phase": 13.411
+      },
+      "status": "locked",
+      "recentBpms": [
+        105,
+        105.5,
+        105.9,
+        106.8,
+        107.7
+      ],
+      "lockedRatio": 0.821,
+      "bpmStats": {
+        "n": 34,
+        "median": 103.2,
+        "std": 1.64,
+        "p10": 101.8,
+        "p90": 105.9
+      },
+      "snapMarks": 2,
+      "totalMarks": 2,
+      "frames": 834,
+      "marks": [
+        {
+          "t": 7350,
+          "from": 0,
+          "to": 1,
+          "planned": {
+            "t": 7200,
+            "waitMs": 149
+          }
+        },
+        {
+          "t": 11333,
+          "from": 1,
+          "to": 2,
+          "planned": {
+            "t": 10967,
+            "waitMs": 353
+          }
+        }
+      ],
+      "lags": [
+        1,
+        13.7
+      ],
+      "finalIndex": 2,
+      "errors": [],
+      "label": "drift_100to112",
+      "truth_bpm": null,
+      "condition_at": 6.0,
+      "snap_enabled": true,
+      "commit_lag_ms": 1
+    },
+    {
+      "bpm": 96.8,
+      "tempo": {
+        "bpm": 96.8,
+        "confidence": 0.55,
+        "contrast": 2.66,
+        "period": 0.62,
+        "phase": 11.755
+      },
+      "status": "locked",
+      "recentBpms": [
+        96.8,
+        96.7,
+        97.1,
+        97.1,
+        96.8
+      ],
+      "lockedRatio": 0.426,
+      "bpmStats": {
+        "n": 26,
+        "median": 96.6,
+        "std": 0.25,
+        "p10": 96.4,
+        "p90": 97.1
+      },
+      "snapMarks": 0,
+      "totalMarks": 2,
+      "frames": 714,
+      "marks": [
+        {
+          "t": 5700,
+          "from": 0,
+          "to": 1,
+          "planned": null
+        },
+        {
+          "t": 9300,
+          "from": 1,
+          "to": 2,
+          "planned": null
+        }
+      ],
+      "lags": [],
+      "finalIndex": 2,
+      "errors": [],
+      "label": "music_quiet_music",
+      "truth_bpm": 96.0,
+      "condition_at": 4.6,
+      "snap_enabled": true,
+      "commit_lag_ms": 1100.0
+    },
+    {
+      "bpm": 98.3,
+      "tempo": {
+        "bpm": 98.3,
+        "confidence": 0.44,
+        "contrast": 1.36,
+        "period": 0.61,
+        "phase": 7.541
+      },
+      "status": "listening",
+      "recentBpms": [
+        98.4,
+        98.4,
+        98.4,
+        98.3,
+        98.3
+      ],
+      "lockedRatio": 0.129,
+      "bpmStats": {
+        "n": 11,
+        "median": 98.4,
+        "std": 0.05,
+        "p10": 98.3,
+        "p90": 98.4
+      },
+      "snapMarks": 1,
+      "totalMarks": 1,
+      "frames": 474,
+      "marks": [
+        {
+          "t": 4550,
+          "from": 0,
+          "to": 1,
+          "planned": {
+            "t": 4217,
+            "waitMs": 323
+          }
+        }
+      ],
+      "lags": [
+        10.3
+      ],
+      "finalIndex": 1,
+      "errors": [],
+      "label": "noise_only",
+      "truth_bpm": null,
+      "condition_at": 3.0,
+      "snap_enabled": true,
+      "commit_lag_ms": 10
+    }
+  ]
+}

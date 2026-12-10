@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Praise Master Pro - 통합 스마트 세트리스트 시스템 v7.5 (자동넘김 안정화 버전)</title>
+    <title>AI Praise Master Pro - 통합 스마트 세트리스트 시스템 v7.6 (박자 동기 자동넘김)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;600;700&family=Pretendard:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -46,8 +46,8 @@
     <div id="setup-screen" class="flex-1 p-6 md:p-10 overflow-y-auto flex flex-col align-items-center">
         <div class="w-full max-w-[1050px] mx-auto">
             <div class="text-center mb-8">
-                <h1 class="text-4xl md:text-5xl font-bold tracking-tight">AI PRAISE MASTER <span class="text-accent neon-glow-accent">PRO v7.5</span></h1>
-                <p class="text-gray-400 mt-3 text-lg">음성 분석 및 한글 자모 분석 기술 기반 실시간 찬양 세트리스트 송출 제어기 (안정화 버전)</p>
+                <h1 class="text-4xl md:text-5xl font-bold tracking-tight">AI PRAISE MASTER <span class="text-accent neon-glow-accent">PRO v7.6</span></h1>
+                <p class="text-gray-400 mt-3 text-lg">가사 인식 + 박자(리듬) 동기 자동 넘김 기반 실시간 찬양 세트리스트 송출 제어기</p>
             </div>
             
             <div class="flex flex-wrap gap-3 justify-end mb-4">
@@ -66,6 +66,41 @@
                 <textarea id="conti-input" class="w-full h-28 bg-bgDark text-white border border-cardBorder rounded-xl p-4 text-base resize-none focus:border-accent focus:ring-1 focus:ring-accent outline-none transition leading-relaxed font-mono">1. 내 모습 이대로 (4)
 2. 꽃들도 (2)
 3. 은혜로다 (2)</textarea>
+            </div>
+            <!-- [v7.6] 자동 넘김 박자(리듬) 동기 설정 -->
+            <div class="bg-cardBg border border-cardBorder rounded-2xl p-6 mb-6 shadow-xl">
+                <div class="flex flex-wrap justify-between items-center gap-3">
+                    <h3 class="text-accent font-semibold text-lg flex items-center gap-2">
+                        <i class="fa-solid fa-wave-square"></i> 1-B. 자동 넘김 박자 동기 설정
+                    </h3>
+                    <label class="flex items-center gap-2.5 cursor-pointer select-none bg-bgDark/60 border border-cardBorder rounded-lg px-3.5 py-2 hover:border-accent transition">
+                        <input type="checkbox" id="beat-snap-toggle" class="w-5 h-5 accent-cyan-400 cursor-pointer">
+                        <span class="text-sm font-bold text-gray-200">박자에 맞춰 넘김</span>
+                    </label>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 text-sm">
+                    <label class="flex flex-col gap-1.5">
+                        <span class="text-xs font-bold text-gray-400">최대 대기 시간 (다음 박자까지)</span>
+                        <select id="beat-max-wait" class="bg-bgDark border border-cardBorder rounded-lg p-2.5 text-white text-sm outline-none focus:border-accent">
+                            <option value="200">0.2초 · 빠른 곡</option>
+                            <option value="400">0.4초 · 기본(권장)</option>
+                            <option value="600">0.6초 · 박자 우선</option>
+                            <option value="800">0.8초 · 아주 느린 곡</option>
+                        </select>
+                    </label>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="text-xs font-bold text-gray-400">박자 감지 민감도</span>
+                        <select id="beat-sensitivity" class="bg-bgDark border border-cardBorder rounded-lg p-2.5 text-white text-sm outline-none focus:border-accent">
+                            <option value="sensitive">민감 · 조용한 반주도 잡음</option>
+                            <option value="normal">보통 · 권장</option>
+                            <option value="relaxed">둔감 · 시끄러운 환경</option>
+                        </select>
+                    </label>
+                    <div class="flex flex-col gap-1">
+                        <span class="text-xs font-bold text-gray-400">동작 방식</span>
+                        <p class="text-[11px] text-gray-500 leading-relaxed">끝가사가 확인되면 곧바로 넘기지 않고 다음 박자에 맞춰 넘깁니다. 박자를 잡지 못하는 구간(설교·기도·무반주)에서는 자동으로 기존 규칙(진행률 78% + 끝가사 1초 유지)만 사용합니다. 음성인식과 같은 마이크를 함께 쓰며, 마이크 분석이 안 되면 이 기능만 꺼집니다.</p>
+                    </div>
+                </div>
             </div>
 
             <div class="border-2 border-dashed border-accent bg-cyan-950/5 rounded-2xl p-10 text-center cursor-pointer hover:bg-cyan-950/10 hover:border-white transition-all duration-300 mb-6" id="drop-zone" onclick="document.getElementById('file-input').click()">
@@ -103,6 +138,15 @@
             <div class="flex justify-between items-center text-sm mb-2">
                 <span>마이크 상태</span>
                 <span id="mic-status" class="flex items-center font-bold text-danger"><span class="w-2.5 h-2.5 rounded-full bg-danger inline-block mr-1.5 shadow-lg shadow-danger/50"></span> OFF</span>
+            </div>
+            <div class="flex justify-between items-center text-sm mb-1">
+                <span>박자 감지</span>
+                <span id="beat-status" class="text-gray-400 font-bold" style="cursor:pointer" onclick="retryBeatDetection()" title="눌러서 박자 감지를 다시 시도합니다.">대기</span>
+            </div>
+            <div class="flex items-center gap-2 mb-3">
+                <span id="beat-dot" class="w-2.5 h-2.5 rounded-full bg-slate-600 inline-block transition-transform duration-100"></span>
+                <span id="beat-bpm" class="font-mono text-[11px] text-gray-400">-- BPM</span>
+                <span id="beat-pending" class="hidden text-[11px] font-bold text-success ml-auto animate-pulse">박자 대기 중</span>
             </div>
             <div class="flex justify-between items-center text-sm mb-2">
                 <span>현재 송출 곡</span>
@@ -297,6 +341,223 @@
             }[char]));
         }
         function escapeAttr(value) { return escapeHTML(value); }
+        /* === BEAT-CORE-START === */
+        // v7.6 박자 동기 코어: DOM·오디오 장치에 의존하지 않는 순수 로직만 모았습니다.
+        // (검증 스크립트에서 이 블록만 떼어 그대로 실행할 수 있도록 표시해 둡니다.)
+        const BEAT_CORE = {
+            MIN_BPM: 60,
+            MAX_BPM: 180,
+            PRIOR_CENTER_BPM: 105,      // 60~180 BPM 가운데 사람이 부르기 좋은 대역을 살짝 선호
+            PRIOR_SIGMA_LOG: 0.45,
+            CONFIDENCE_TO_SNAP: 0.34,   // 이보다 낮으면 박자 스냅을 쓰지 않고 기존 규칙으로 넘김
+            CONTRAST_TO_SNAP: 1.45,     // 템포 후보 점수가 배경 대비 얼마나 뾰족한지(잡음 오검출 방지)
+            TEMPO_STABILITY_RATIO: 0.06,  // 최근 BPM 추정치 흔들림 허용치(6%)
+            TEMPO_STABILITY_MIN_BPM: 4.0,
+            TEMPO_HYSTERESIS: 0.5,      // 직전 템포로 살짝 끌어당겨 92↔138 같은 옥타브 점프 방지
+            MIN_ONSETS: 4,
+            MIN_ONSET_INTERVAL_SEC: 0.12,
+            AUDIBLE_GRACE_SEC: 0.8,
+            ONSET_WINDOW_SEC: 1.0,
+            ONSET_HISTORY_SEC: 10.0,    // 템포 추정에는 최근 10초 온셋을 씀(곡이 길어도 안정적)
+            TEMPO_REFRESH_SEC: 0.5,
+            MIN_SNAP_WAIT_MS: 40
+        };
+
+        // 마이크 에너지(온셋 세기) 스트림에서 타격 지점을 뽑아내는 상태 기계.
+        // 값의 절대 크기에 의존하지 않도록 최근 1초 분포 대비 상대 임계값을 씁니다.
+        function createOnsetDetector(options = {}) {
+            const sensitivity = options.sensitivity || 'normal';
+            const thresholdFactor = sensitivity === 'sensitive' ? 0.82 : (sensitivity === 'relaxed' ? 1.3 : 1.0);
+            const minInterval = sensitivity === 'sensitive' ? 0.1 : (sensitivity === 'relaxed' ? 0.16 : BEAT_CORE.MIN_ONSET_INTERVAL_SEC);
+            const fluxLog = [];
+            const onsets = [];
+            let lastOnset = -Infinity;
+            let lastFlux = 0;
+            return {
+                sensitivity,
+                onsets,
+                reset() {
+                    fluxLog.length = 0; onsets.length = 0; lastOnset = -Infinity; lastFlux = 0;
+                },
+                push(flux, timeSec) {
+                    if (!Number.isFinite(flux) || !Number.isFinite(timeSec)) return false;
+                    fluxLog.push({ t: timeSec, f: flux });
+                    while (fluxLog.length && timeSec - fluxLog[0].t > BEAT_CORE.ONSET_WINDOW_SEC) fluxLog.shift();
+                    let mean = 0;
+                    for (let i = 0; i < fluxLog.length; i++) mean += fluxLog[i].f;
+                    mean /= fluxLog.length;
+                    let variance = 0;
+                    for (let i = 0; i < fluxLog.length; i++) { const d = fluxLog[i].f - mean; variance += d * d; }
+                    const std = Math.sqrt(variance / fluxLog.length);
+                    const threshold = mean + Math.max(std * 1.15, Math.abs(mean) * 0.18) * thresholdFactor;
+                    const rising = flux >= lastFlux;
+                    lastFlux = flux;
+                    if (!rising || flux <= threshold) return false;
+                    if (timeSec - lastOnset < minInterval) return false;
+                    lastOnset = timeSec;
+                    onsets.push(timeSec);
+                    while (onsets.length && timeSec - onsets[0] > BEAT_CORE.ONSET_HISTORY_SEC) onsets.shift();
+                    return true;
+                }
+            };
+        }
+
+        // 온셋 시각들로 템포(BPM)·주기·위상(박 시작점)·신뢰도를 추정합니다.
+        // 주기 후보를 로그 격자로 훑으며 "그 주기의 배수마다 온셋이 있는지"(콤 필터) 점수를 계산하고,
+        // 최고점이 배경(중앙값)보다 얼마나 뾰족한지를 contrast 로 돌려줍니다.
+        // prevBpm 을 주면 직전 추정치 근처 후보에 약간의 가산점을 줘 템포가 92↔138 로 튀는 것을 막습니다.
+        function estimateTempoFromOnsets(onsets, options = {}) {
+            const minBpm = options.minBpm || BEAT_CORE.MIN_BPM;
+            const maxBpm = options.maxBpm || BEAT_CORE.MAX_BPM;
+            const maxHorizon = options.maxHorizon || 3.0;
+            const prevBpm = Number(options.prevBpm) || 0;
+            const bias = Number.isFinite(options.bias) ? options.bias : BEAT_CORE.TEMPO_HYSTERESIS;
+            const list = (Array.isArray(onsets) ? onsets : [])
+                .map(value => Number(value))
+                .filter(value => Number.isFinite(value))
+                .sort((a, b) => a - b);
+            if (list.length < BEAT_CORE.MIN_ONSETS) return null;
+            const span = list[list.length - 1] - list[0];
+            if (span < 1.0) return null;
+
+            const STEPS = 84;
+            const logMin = Math.log(minBpm);
+            const logMax = Math.log(maxBpm);
+            const candidates = [];
+            for (let i = 0; i <= STEPS; i++) {
+                const bpm = Math.exp(logMin + (logMax - logMin) * i / STEPS);
+                candidates.push({ bpm, period: 60 / bpm, score: 0, biased: 0 });
+            }
+            const priorCenter = Math.log(BEAT_CORE.PRIOR_CENTER_BPM);
+            const priorSigma = BEAT_CORE.PRIOR_SIGMA_LOG;
+
+            for (let c = 0; c < candidates.length; c++) {
+                const cand = candidates[c];
+                const period = cand.period;
+                const tol = Math.min(period * 0.14, 0.075);
+                const kMax = Math.max(1, Math.floor(maxHorizon / period));
+                let score = 0;
+                for (let i = 0; i < list.length; i++) {
+                    for (let k = 1; k <= kMax; k++) {
+                        const target = list[i] + k * period;
+                        let best = Infinity;
+                        for (let j = i + 1; j < list.length; j++) {
+                            if (list[j] < target - tol) continue;
+                            if (list[j] > target + tol) break;
+                            const d = Math.abs(list[j] - target);
+                            if (d < best) best = d;
+                        }
+                        if (best <= tol) score += Math.pow(0.62, k - 1) * (1 - best / (tol * 2));
+                    }
+                }
+                score /= list.length;
+                const prior = Math.exp(-0.5 * Math.pow((Math.log(cand.bpm) - priorCenter) / priorSigma, 2));
+                cand.score = score * (0.7 + 0.3 * prior);
+                cand.biased = cand.score;
+            }
+
+            const rawScores = candidates.map(c => c.score).sort((a, b) => a - b);
+            const medianScore = rawScores[Math.floor(rawScores.length / 2)];
+            let bestScore = rawScores[rawScores.length - 1];
+            if (!(bestScore > 0.05)) return null;
+            const contrast = medianScore > 0 ? bestScore / medianScore : 0;
+
+            if (prevBpm && bias) {
+                for (let c = 0; c < candidates.length; c++) {
+                    const cand = candidates[c];
+                    cand.biased = cand.score * (1 + bias * Math.exp(
+                        -0.5 * Math.pow((Math.log(cand.bpm) - Math.log(prevBpm)) / 0.08, 2)));
+                }
+            }
+            const biasedScores = candidates.map(c => c.biased);
+            let bestIdx = 0;
+            for (let i = 1; i < biasedScores.length; i++) {
+                if (biasedScores[i] > biasedScores[bestIdx]) bestIdx = i;
+            }
+
+            // 포물선 보간으로 후보 격자보다 촘촘하게 주기 보정
+            let period = candidates[bestIdx].period;
+            if (bestIdx > 0 && bestIdx < candidates.length - 1) {
+                const y0 = biasedScores[bestIdx - 1];
+                const y1 = biasedScores[bestIdx];
+                const y2 = biasedScores[bestIdx + 1];
+                const denom = y0 - 2 * y1 + y2;
+                if (Math.abs(denom) > 1e-9) {
+                    const shift = 0.5 * (y0 - y2) / denom;   // -0.5 ~ 0.5
+                    const logStep = (logMax - logMin) / STEPS;
+                    const refined = Math.exp(Math.log(candidates[bestIdx].bpm) + shift * logStep);
+                    if (refined >= minBpm && refined <= maxBpm) period = 60 / refined;
+                }
+            }
+
+            // 위상: 최근 온셋에 무게를 더 주고 원형 평균(템포가 조금 흔들려도 따라가도록)
+            const recent = list.slice(-12);
+            const last = list[list.length - 1];
+            let sx = 0, sy = 0, weightSum = 0;
+            for (let i = 0; i < recent.length; i++) {
+                const t = recent[i];
+                const weight = Math.exp(-(last - t) / 2.5) + 0.15;
+                const angle = 2 * Math.PI * ((t / period) % 1);
+                sx += Math.cos(angle) * weight;
+                sy += Math.sin(angle) * weight;
+                weightSum += weight;
+            }
+            let meanAngle = Math.atan2(sy / weightSum, sx / weightSum);
+            if (meanAngle < 0) meanAngle += 2 * Math.PI;
+            let anchor = (meanAngle / (2 * Math.PI)) * period;
+            anchor += period * Math.round((last - anchor) / period);   // 마지막 온셋 근처로 정렬
+
+            const tolPhase = Math.max(0.07, period * 0.18);
+            let inliers = 0;
+            for (let i = 0; i < list.length; i++) {
+                const k = Math.round((list[i] - anchor) / period);
+                if (Math.abs(anchor + k * period - list[i]) <= tolPhase) inliers++;
+            }
+            const fitRatio = inliers / list.length;
+            const density = Math.min(1, list.length / 10);
+            const confidence = Math.max(0, Math.min(1, fitRatio * (0.6 + 0.4 * density)));
+
+            return {
+                bpm: Math.round((60 / period) * 10) / 10,
+                period,
+                phase: anchor,
+                confidence,
+                contrast,
+                fitRatio,
+                score: bestScore,
+                onsetCount: list.length
+            };
+        }
+        // nowSec 이후의 첫 박 시각을 구합니다(항상 nowSec보다 뒤).
+        function nextBeatAfter(tempo, nowSec) {
+            if (!tempo || !Number.isFinite(tempo.period) || tempo.period <= 0) return null;
+            if (!Number.isFinite(nowSec)) return null;
+            const phase = Number.isFinite(tempo.phase) ? tempo.phase : 0;
+            let k = Math.ceil((nowSec - phase) / tempo.period - 1e-6);
+            let t = phase + k * tempo.period;
+            let guard = 0;
+            while (t <= nowSec && guard++ < 4) { k += 1; t = phase + k * tempo.period; }
+            return t;
+        }
+
+        // 전환 시점을 다음 박에 맞출지, 그냥 지금 넘길지 결정합니다.
+        function planBeatSnap(params = {}) {
+            const result = { waitMs: 0, snapped: false, reason: 'immediate' };
+            if (!params.enabled) { result.reason = 'disabled'; return result; }
+            const beat = params.beat || null;
+            if (!beat || !Number.isFinite(beat.nextBeatMs)) { result.reason = 'no-beat'; return result; }
+            if (!(Number(beat.confidence) >= BEAT_CORE.CONFIDENCE_TO_SNAP)) { result.reason = 'low-confidence'; return result; }
+            const maxWaitMs = Number.isFinite(params.maxWaitMs) ? params.maxWaitMs : 400;
+            const nowMs = Number.isFinite(params.nowMs) ? params.nowMs : Date.now();
+            const wait = Math.round(beat.nextBeatMs - nowMs);
+            if (wait <= BEAT_CORE.MIN_SNAP_WAIT_MS) { result.reason = 'already-on-beat'; return result; }
+            if (wait > maxWaitMs) { result.reason = 'beat-too-far'; return result; }
+            result.waitMs = wait;
+            result.snapped = true;
+            result.reason = 'snap';
+            return result;
+        }
+        /* === BEAT-CORE-END === */
 
         function showNotification(message, type = 'success') {
             let toast = document.createElement('div');
@@ -345,6 +606,24 @@
         const JUMP_BUFFER_LENGTH = 30;              // 절/후렴 점프 감지용 버퍼
         const ENDING_BUFFER_LENGTH = 40;            // 마지막 가사 감지용 버퍼
         const PROGRESS_BUFFER_LENGTH = 260;         // 진행률 누적 버퍼
+        // v7.6 박자 동기 설정·상태 (localStorage 에 따로 저장해 세팅 파일과 섞이지 않게 함)
+        const BEAT_SETTINGS_KEY = 'praise_master_beat_settings_v1';
+        const beatSettings = { snapEnabled: true, maxWaitMs: 400, sensitivity: 'normal' };
+        const BEAT_MIN_RMS = { sensitive: 0.004, normal: 0.006, relaxed: 0.009 };
+
+        const beatState = {
+            running: false, audible: false, bpm: 0, confidence: 0,
+            status: 'off', statusText: '', tempoUpdatedMs: 0, lastOnsetSec: -999
+        };
+
+        let beatCtx = null, beatStream = null, beatAnalyser = null, beatSourceNode = null;
+        let beatTimeBuf = null, beatFreqBuf = null, beatPrevFreq = null;
+        let beatDetector = null;
+        let beatTempo = null, beatRafHandle = null;
+        let beatSmoothedRms = 0, beatLastLoudSec = -999, beatLastEstimateSec = -999, beatLastUiSec = -999;
+        let beatPrevBpm = 0;
+        let beatRecentBpms = [];
+        let pendingAdvance = null;
 
         const onlineLyricsDatabase = {
             "내모습이대로": [
@@ -998,6 +1277,7 @@
 
         function updateSlide(index) {
             if (index < 0 || index >= slidesData.length) return;
+            cancelPendingAdvance();
             currentIndex = index; slideView.src = slidesData[currentIndex].fileUrl;
             document.getElementById('page-counter').innerText = `${currentIndex + 1} / ${slidesData.length}`;
             document.getElementById('current-song-title').innerText = slidesData[currentIndex].songTitle;
@@ -1053,6 +1333,323 @@
             } else {
                 progressText.className = "font-bold text-accent font-mono";
             }
+        }
+
+        /* -----------------------------------------------------------
+           4-B. 박자 감지 엔진 (마이크 → Web Audio → 온셋 → 템포 → 비트 그리드)
+           음성인식과 같은 마이크를 함께 분석합니다. 분석이 실패하면 이 기능만 꺼집니다.
+        ----------------------------------------------------------- */
+        function loadBeatSettings() {
+            try {
+                const raw = localStorage.getItem(BEAT_SETTINGS_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw) || {};
+                    if (typeof parsed.snapEnabled === 'boolean') beatSettings.snapEnabled = parsed.snapEnabled;
+                    const wait = Number(parsed.maxWaitMs);
+                    if ([200, 400, 600, 800].includes(wait)) beatSettings.maxWaitMs = wait;
+                    if (['sensitive', 'normal', 'relaxed'].includes(parsed.sensitivity)) beatSettings.sensitivity = parsed.sensitivity;
+                }
+            } catch (err) { console.warn('박자 설정 불러오기 실패:', err); }
+            syncBeatSettingsUI();
+            renderBeatStatus();
+        }
+
+        function saveBeatSettings() {
+            try { localStorage.setItem(BEAT_SETTINGS_KEY, JSON.stringify(beatSettings)); }
+            catch (err) { console.warn('박자 설정 저장 실패:', err); }
+        }
+
+        function syncBeatSettingsUI() {
+            const toggle = document.getElementById('beat-snap-toggle');
+            const waitSel = document.getElementById('beat-max-wait');
+            const sensSel = document.getElementById('beat-sensitivity');
+            if (toggle) toggle.checked = !!beatSettings.snapEnabled;
+            if (waitSel) waitSel.value = String(beatSettings.maxWaitMs);
+            if (sensSel) sensSel.value = beatSettings.sensitivity;
+        }
+
+        function renderBeatStatus() {
+            const statusEl = document.getElementById('beat-status');
+            const bpmEl = document.getElementById('beat-bpm');
+            const pendingEl = document.getElementById('beat-pending');
+            if (statusEl) {
+                let text = '대기', cls = 'text-gray-400 font-bold';
+                if (!beatSettings.snapEnabled) { text = '꺼짐'; cls = 'text-gray-500 font-bold'; }
+                else if (beatState.status === 'error') { text = '비활성(마이크)'; cls = 'text-danger font-bold'; }
+                else if (beatState.status === 'locked') { text = '박자 잠금'; cls = 'text-success font-bold'; }
+                else if (beatState.status === 'listening') { text = '박자 찾는 중'; cls = 'text-warning font-bold'; }
+                statusEl.textContent = text;
+                statusEl.className = cls;
+                statusEl.title = beatState.statusText || '눌러서 박자 감지를 다시 시도합니다.';
+            }
+            if (bpmEl) {
+                bpmEl.textContent = (beatState.running && beatSettings.snapEnabled)
+                    ? `${beatState.bpm > 0 ? beatState.bpm.toFixed(1) : '--'} BPM · 신뢰 ${Math.round(beatState.confidence * 100)}%`
+                    : '-- BPM';
+            }
+            if (pendingEl) pendingEl.classList.toggle('hidden', !pendingAdvance);
+        }
+
+        function setBeatStatus(kind, text) {
+            beatState.status = kind;
+            beatState.statusText = text || '';
+            renderBeatStatus();
+        }
+
+        async function startBeatDetection() {
+            if (!beatSettings.snapEnabled) { pauseBeatDetection(); setBeatStatus('off', '박자 동기가 꺼져 있습니다.'); return false; }
+            if (beatState.running) return true;
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+                setBeatStatus('error', '이 브라우저는 마이크 분석(getUserMedia)을 지원하지 않아 박자 동기 없이 기존 규칙으로 넘깁니다. https 주소와 크롬을 사용해 주세요.');
+                return false;
+            }
+            try {
+                if (!beatStream || beatStream.getAudioTracks().every(track => track.readyState !== 'live')) {
+                    try {
+                        beatStream = await navigator.mediaDevices.getUserMedia({
+                            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
+                        });
+                    } catch (strictErr) {
+                        console.warn('박자 분석용 상세 오디오 제약 실패, 기본 제약으로 재시도:', strictErr);
+                        beatStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    }
+                }
+                const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtxClass) throw new Error('Web Audio API 미지원');
+                if (!beatCtx) beatCtx = new AudioCtxClass();
+                if (beatCtx.state === 'suspended') { try { await beatCtx.resume(); } catch (err) {} }
+                if (!beatAnalyser) {
+                    beatAnalyser = beatCtx.createAnalyser();
+                    beatAnalyser.fftSize = 1024;
+                    beatAnalyser.smoothingTimeConstant = 0.45;
+                    beatTimeBuf = new Float32Array(beatAnalyser.fftSize);
+                    beatFreqBuf = new Uint8Array(beatAnalyser.frequencyBinCount);
+                    beatPrevFreq = new Float32Array(beatAnalyser.frequencyBinCount);
+                }
+                if (beatSourceNode) { try { beatSourceNode.disconnect(); } catch (err) {} beatSourceNode = null; }
+                beatSourceNode = beatCtx.createMediaStreamSource(beatStream);
+                beatSourceNode.connect(beatAnalyser);   // 스피커로 연결하지 않으므로 하울링 없음
+                beatDetector = createOnsetDetector({ sensitivity: beatSettings.sensitivity });
+                beatTempo = null;
+                beatPrevFreq.fill(0);
+                beatSmoothedRms = 0;
+                beatLastLoudSec = -999; beatLastEstimateSec = -999; beatLastUiSec = -999;
+                beatPrevBpm = 0; beatRecentBpms = [];
+                beatState.running = true; beatState.audible = false;
+                beatState.bpm = 0; beatState.confidence = 0;
+                beatState.status = 'listening';
+                beatState.statusText = '마이크 분석 시작';
+                renderBeatStatus();
+                if (!beatRafHandle) beatAnalysisLoop();
+                return true;
+            } catch (err) {
+                beatState.running = false;
+                beatState.bpm = 0;
+                beatState.confidence = 0;
+                const name = err && err.name ? err.name : '';
+                let hint = '박자 감지를 시작하지 못해 박자 동기 없이 기존 규칙으로 넘깁니다.';
+                if (name === 'NotAllowedError' || name === 'SecurityError') hint = '마이크 권한이 거부되어 박자 동기를 껐습니다. 주소창의 마이크 아이콘에서 허용한 뒤 [박자 감지]를 눌러 주세요.';
+                else if (name === 'NotFoundError') hint = '마이크 장치를 찾지 못해 박자 동기를 껐습니다.';
+                else if (name === 'NotReadableError' || name === 'AbortError') hint = '마이크를 다른 앱이 점유해 박자 동기를 껐습니다(음성인식은 그대로 동작).';
+                setBeatStatus('error', hint);
+                showNotification(hint, 'warning');
+                console.warn('박자 감지 비활성화:', err);
+                return false;
+            }
+        }
+
+        function pauseBeatDetection() {
+            beatState.running = false;
+            beatState.audible = false;
+            beatState.status = 'off';
+            beatState.confidence = 0;
+            if (beatRafHandle) { cancelAnimationFrame(beatRafHandle); beatRafHandle = null; }
+            renderBeatStatus();
+        }
+
+        function stopBeatDetection() {
+            cancelPendingAdvance();
+            pauseBeatDetection();
+            beatTempo = null;
+            beatState.bpm = 0;
+            if (beatSourceNode) { try { beatSourceNode.disconnect(); } catch (err) {} beatSourceNode = null; }
+            if (beatStream) { beatStream.getTracks().forEach(track => { try { track.stop(); } catch (err) {} }); beatStream = null; }
+            if (beatCtx) { try { beatCtx.close(); } catch (err) {} beatCtx = null; beatAnalyser = null; }
+            renderBeatStatus();
+        }
+
+        function retryBeatDetection() {
+            if (!liveScreen || liveScreen.style.display !== 'flex') { showNotification('박자 감지는 라이브 화면에서만 켤 수 있습니다.', 'warning'); return; }
+            if (!isListening) { showNotification('먼저 🎙️ 음성 인식을 시작해 주세요. 마이크를 함께 씁니다.', 'warning'); return; }
+            if (beatState.running) { showNotification(`박자 감지 동작 중 (${beatState.bpm ? beatState.bpm.toFixed(1) + ' BPM' : '박자 찾는 중'})`, 'success'); return; }
+            startBeatDetection();
+        }
+
+        function paintBeatPulse(nowSec) {
+            const dot = document.getElementById('beat-dot');
+            if (!dot) return;
+            if (beatTempo && beatState.audible && beatSettings.snapEnabled) {
+                const nextBeat = nextBeatAfter(beatTempo, nowSec);
+                const distance = Math.min(Math.abs(nextBeat - nowSec), Math.abs(nowSec - (nextBeat - beatTempo.period)));
+                const closeness = Math.max(0, 1 - distance / (beatTempo.period * 0.35));
+                dot.style.opacity = String(0.3 + 0.7 * closeness);
+                dot.style.transform = `scale(${(1 + 0.7 * closeness).toFixed(2)})`;
+                dot.className = 'w-2.5 h-2.5 rounded-full inline-block transition-transform duration-100 ' + (beatState.confidence >= BEAT_CORE.CONFIDENCE_TO_SNAP ? 'bg-success' : 'bg-warning');
+            } else {
+                dot.style.opacity = '0.3';
+                dot.style.transform = 'scale(1)';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-600 inline-block transition-transform duration-100';
+            }
+        }
+
+        function beatAnalysisLoop() {
+            beatRafHandle = requestAnimationFrame(beatAnalysisLoop);
+            if (!beatState.running || !beatAnalyser || !beatCtx) return;
+            const nowSec = beatCtx.currentTime;
+
+            beatAnalyser.getFloatTimeDomainData(beatTimeBuf);
+            let sumSq = 0;
+            for (let i = 0; i < beatTimeBuf.length; i++) { const v = beatTimeBuf[i]; sumSq += v * v; }
+            const rms = Math.sqrt(sumSq / beatTimeBuf.length);
+            beatSmoothedRms = beatSmoothedRms * 0.82 + rms * 0.18;
+
+            beatAnalyser.getByteFrequencyData(beatFreqBuf);
+            const binHz = beatCtx.sampleRate / beatAnalyser.fftSize;
+            const loBin = Math.max(1, Math.floor(70 / binHz));
+            const hiBin = Math.min(beatFreqBuf.length - 1, Math.floor(3000 / binHz));
+            let flux = 0;
+            for (let i = loBin; i <= hiBin; i++) {
+                const diff = beatFreqBuf[i] - beatPrevFreq[i];
+                if (diff > 0) flux += diff;
+                beatPrevFreq[i] = beatFreqBuf[i];
+            }
+            flux /= Math.max(1, hiBin - loBin + 1);
+
+            const minRms = BEAT_MIN_RMS[beatSettings.sensitivity] || BEAT_MIN_RMS.normal;
+            if (beatSmoothedRms > minRms) beatLastLoudSec = nowSec;
+            beatState.audible = (nowSec - beatLastLoudSec) <= BEAT_CORE.AUDIBLE_GRACE_SEC;
+
+            if (beatDetector && beatDetector.push(flux, nowSec)) beatState.lastOnsetSec = nowSec;
+
+            if (beatDetector && beatDetector.onsets.length >= BEAT_CORE.MIN_ONSETS && (nowSec - beatLastEstimateSec) >= BEAT_CORE.TEMPO_REFRESH_SEC) {
+                beatLastEstimateSec = nowSec;
+                const tempo = estimateTempoFromOnsets(beatDetector.onsets, { prevBpm: beatPrevBpm });
+                if (tempo) {
+                    beatTempo = tempo;
+                    beatState.bpm = tempo.bpm;
+                    beatState.tempoUpdatedMs = Date.now();
+                    beatPrevBpm = tempo.bpm;
+                    beatRecentBpms = beatRecentBpms.concat([tempo.bpm]).slice(-5);
+                }
+            }
+            beatState.confidence = (beatTempo && beatState.audible) ? beatTempo.confidence : 0;
+            beatState.status = isBeatLocked() ? 'locked' : 'listening';
+
+            if (nowSec - beatLastUiSec > 0.1) {
+                beatLastUiSec = nowSec;
+                renderBeatStatus();
+                paintBeatPulse(nowSec);
+            }
+        }
+
+        // 최근 BPM 추정치가 흔들리지 않는지(잡음·화음 변화로 템포가 튀는 구간 배제)
+        function isTempoStable() {
+            if (beatRecentBpms.length < 3) return false;
+            const sorted = beatRecentBpms.slice().sort((a, b) => a - b);
+            const spread = sorted[sorted.length - 1] - sorted[0];
+            const median = sorted[Math.floor(sorted.length / 2)];
+            const allowed = Math.max(BEAT_CORE.TEMPO_STABILITY_MIN_BPM, BEAT_CORE.TEMPO_STABILITY_RATIO * median);
+            return spread <= allowed;
+        }
+
+        // 박자 잠금 판정: 소리가 들리고 + 신뢰도·대비가 충분하고 + 템포가 안정적일 때만 true
+        function isBeatLocked() {
+            if (!beatSettings.snapEnabled) return false;
+            if (!beatState.running || !beatTempo || !beatCtx) return false;
+            if (!beatState.audible) return false;
+            const nowSec = beatCtx.currentTime;
+            if (nowSec - beatState.lastOnsetSec > 1.5) return false;
+            if (beatTempo.confidence < BEAT_CORE.CONFIDENCE_TO_SNAP) return false;
+            if (beatTempo.contrast < BEAT_CORE.CONTRAST_TO_SNAP) return false;
+            if (Date.now() - beatState.tempoUpdatedMs > 3000) return false;
+            return isTempoStable();
+        }
+
+        // 스냅에 쓸 수 있는 박자 정보만 골라 돌려줍니다(조용하거나 흔들리면 null → 즉시 전환).
+        function getBeatInfoNow() {
+            if (!isBeatLocked()) return null;
+            const nowSec = beatCtx.currentTime;
+            const nextBeat = nextBeatAfter(beatTempo, nowSec);
+            if (!Number.isFinite(nextBeat)) return null;
+            return {
+                bpm: beatTempo.bpm,
+                confidence: beatTempo.confidence,
+                nextBeatMs: Date.now() + (nextBeat - nowSec) * 1000
+            };
+        }
+
+        // 진행률·끝가사·유지시간 조건만 판단하고, 실제 전환은 박자에 맞춰 예약합니다.
+        function evaluateAutoAdvance() {
+            if (!liveScreen || liveScreen.style.display !== 'flex') return;
+            if (pendingAdvance) return;
+            if (!isListening) return;
+            const cur = slidesData[currentIndex];
+            if (!cur) return;
+            const now = Date.now();
+            if (now - lastTriggerTime < AUTO_ADVANCE_COOLDOWN_MS) return;
+            if (currentProgress < AUTO_ADVANCE_PROGRESS_THRESHOLD || !cur.endingTriggers || cur.endingTriggers.length === 0) {
+                cur.endingHoldStart = 0;
+                return;
+            }
+            const lastMatched = cur.endingTriggers.some(trigger => {
+                if (!trigger || trigger.length < 4) return false;
+                return endingBuffer.includes(trigger) || checkPhoneticFuzzyMatch(endingBuffer, trigger, 0.88);
+            });
+            if (!lastMatched) { cur.endingHoldStart = 0; return; }
+            if (!cur.endingHoldStart) cur.endingHoldStart = now;
+            if (now - cur.endingHoldStart >= ENDING_HOLD_MS) {
+                cur.endingHoldStart = 0;
+                requestAdvance('끝가사 확인');
+            }
+        }
+
+        function requestAdvance(reason) {
+            if (pendingAdvance) return;
+            if (currentIndex >= slidesData.length - 1) return;
+            const beat = getBeatInfoNow();
+            const plan = planBeatSnap({
+                enabled: beatSettings.snapEnabled,
+                beat,
+                nowMs: Date.now(),
+                maxWaitMs: beatSettings.maxWaitMs
+            });
+            if (plan.snapped) {
+                pendingAdvance = {
+                    reason,
+                    waitMs: plan.waitMs,
+                    timerId: setTimeout(() => commitAdvance(reason, true), plan.waitMs)
+                };
+                renderBeatStatus();
+                showNotification(`${reason} → 박자에 맞춰 ${(plan.waitMs / 1000).toFixed(2)}초 뒤 넘김 (${beat ? Math.round(beat.bpm) : '--'} BPM)`, 'success');
+            } else {
+                commitAdvance(reason, false);
+            }
+        }
+
+        function commitAdvance(reason, snapped) {
+            if (pendingAdvance && pendingAdvance.timerId) clearTimeout(pendingAdvance.timerId);
+            pendingAdvance = null;
+            if (currentIndex >= slidesData.length - 1) { renderBeatStatus(); return; }
+            lastTriggerTime = Date.now();
+            updateSlide(currentIndex + 1);
+            renderBeatStatus();
+            if (!snapped) showNotification(reason ? `${reason}: 다음 장 이동` : '다음 장 이동', 'success');
+        }
+
+        function cancelPendingAdvance() {
+            if (pendingAdvance && pendingAdvance.timerId) clearTimeout(pendingAdvance.timerId);
+            pendingAdvance = null;
+            renderBeatStatus();
         }
 
         function initSTT() {
@@ -1177,32 +1774,10 @@
                 }
             }
 
-            // ⭐ v7.6 마지막 가사 자동 넘김 로직
-            // 조건: 진행률 78% 이상 + 여러 길이의 마지막 가사 후보 중 하나가 1초 이상 유지될 때 다음 장 이동
-            // 이유: 실제 찬양 중 STT가 중간 단어를 놓치면 진행률이 80%대에서 멈추는 경우가 있어 끝가사를 우선 확인합니다.
-            if (currentProgress >= AUTO_ADVANCE_PROGRESS_THRESHOLD && cur.endingTriggers && cur.endingTriggers.length > 0) {
-                const lastMatched = cur.endingTriggers.some(trigger => {
-                    if (!trigger || trigger.length < 4) return false;
-                    return endingBuffer.includes(trigger) || checkPhoneticFuzzyMatch(endingBuffer, trigger, 0.88);
-                });
-                
-                if (lastMatched) {
-                    if (!cur.endingHoldStart) cur.endingHoldStart = now;
-                    if (now - cur.endingHoldStart >= ENDING_HOLD_MS) {
-                        cur.endingHoldStart = 0;
-                        lastTriggerTime = now;
-                        if (currentIndex < slidesData.length - 1) {
-                            updateSlide(currentIndex + 1);
-                            showNotification("끝가사 확인: 다음 장 이동", "success");
-                        }
-                        return;
-                    }
-                } else {
-                    cur.endingHoldStart = 0; // 마지막 가사 흐름이 끊기면 유지 시간 초기화
-                }
-            } else if (cur) {
-                cur.endingHoldStart = 0;
-            }
+            // ⭐ v7.6 박자 동기 자동 넘김
+            // 진행률 78% + 끝가사 1초 유지 조건은 evaluateAutoAdvance 가 판단하고,
+            // 실제 화면 전환은 다음 박자에 맞춰 스냅합니다(박자를 못 잡으면 곧바로 전환).
+            evaluateAutoAdvance();
         }
 
         function jumpToVerse(label) {
@@ -1214,16 +1789,23 @@
             }
         }
 
-        btnMicToggle.addEventListener('click', () => {
-            if (!recognition) { initSTT(); return; }
+        btnMicToggle.addEventListener('click', async () => {
             if (isListening) {
-                isListening = false; recognition.stop();
+                isListening = false;
+                try { recognition && recognition.stop(); } catch (err) {}
                 document.getElementById('mic-status').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-danger inline-block mr-1.5 shadow-lg shadow-danger/50"></span> OFF`;
                 document.getElementById('mic-status').className = "flex items-center font-bold text-danger";
                 btnMicToggle.innerHTML = `🎙️ 음성 인식 시작`;
                 btnMicToggle.className = "bg-accent text-bgDark px-6 py-2.5 rounded-xl font-bold hover:opacity-90 transition text-sm flex items-center gap-2";
-            } else { try { recognition.start(); } catch (err) {} }
+                stopBeatDetection();
+                return;
+            }
+            // ⭐ 마이크 스트림을 먼저 확보한 뒤 음성인식을 켜서 두 기능이 같은 마이크를 함께 씁니다.
+            await startBeatDetection();
+            if (!recognition) { initSTT(); return; }
+            try { recognition.start(); } catch (err) {}
         });
+
 
         btnProjector.addEventListener('click', () => {
             projectorWindow = window.open('', 'P', 'width=1280,height=720');
@@ -1285,6 +1867,64 @@
                 if (e.key === 'ArrowLeft') { e.preventDefault(); updateSlide(currentIndex-1); }
             }
         });
+        /* -----------------------------------------------------------
+           6. 초기화 — 박자 설정 복원, 설정 UI 연결, 자동 넘김 판정 타이머
+        ----------------------------------------------------------- */
+        const beatSnapToggleEl = document.getElementById('beat-snap-toggle');
+        const beatMaxWaitEl = document.getElementById('beat-max-wait');
+        const beatSensitivityEl = document.getElementById('beat-sensitivity');
+
+        if (beatSnapToggleEl) {
+            beatSnapToggleEl.addEventListener('change', () => {
+                beatSettings.snapEnabled = !!beatSnapToggleEl.checked;
+                saveBeatSettings();
+                if (!beatSettings.snapEnabled) {
+                    cancelPendingAdvance();
+                    pauseBeatDetection();
+                    setBeatStatus('off', '박자 동기를 껐습니다. 기존 규칙으로 넘깁니다.');
+                    showNotification('박자 동기 넘김을 껐습니다. 진행률 78% + 끝가사 1초 규칙으로 넘어갑니다.', 'warning');
+                } else if (isListening) {
+                    setBeatStatus('listening', '박자 감지를 다시 시작합니다.');
+                    startBeatDetection();
+                } else {
+                    setBeatStatus('off', '음성 인식을 시작하면 박자 감지도 함께 켜집니다.');
+                }
+            });
+        }
+        if (beatMaxWaitEl) {
+            beatMaxWaitEl.addEventListener('change', () => {
+                const value = Number(beatMaxWaitEl.value);
+                if ([200, 400, 600, 800].includes(value)) beatSettings.maxWaitMs = value;
+                saveBeatSettings();
+            });
+        }
+        if (beatSensitivityEl) {
+            beatSensitivityEl.addEventListener('change', () => {
+                if (['sensitive', 'normal', 'relaxed'].includes(beatSensitivityEl.value)) beatSettings.sensitivity = beatSensitivityEl.value;
+                saveBeatSettings();
+                if (beatState.running) {
+                    beatDetector = createOnsetDetector({ sensitivity: beatSettings.sensitivity });
+                    beatTempo = null;
+                    beatState.bpm = 0;
+                    beatState.confidence = 0;
+                }
+            });
+        }
+
+        loadBeatSettings();
+        syncBeatSettingsUI();
+        setInterval(evaluateAutoAdvance, 150);
+
+        // 현장 점검용: 콘솔에서 박자 상태를 확인할 수 있습니다.
+        window.AIPraiseDebug = {
+            beatSettings,
+            beatState,
+            getBeatInfoNow,
+            get currentTempo() { return beatTempo; },
+            estimateTempoFromOnsets,
+            nextBeatAfter,
+            planBeatSnap
+        };
     </script>
 </body>
 </html>

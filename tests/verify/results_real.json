@@ -1,0 +1,163 @@
+{
+  "file": "우리 죄로 인해-54cc028f9c0446e38a8cceb01b51f6c5.mp3",
+  "duration": 219.56,
+  "frames": 13172,
+  "onsets": 654,
+  "bpm_median": 137.5,
+  "bpm_std": 1.39,
+  "bpm_p10_p90": [
+    136.2,
+    138.3
+  ],
+  "acf": {
+    "bpm": 69.2,
+    "acf_peak": 0.3530845134969356,
+    "lag": 52
+  },
+  "requests": 523,
+  "snap_ratio": 0.594,
+  "reasons": {
+    "beat-too-far": 41,
+    "snap": 435,
+    "already-on-beat": 47
+  },
+  "snap_count": 435,
+  "wait_median_ms": 238.0,
+  "wait_p90_ms": 370.6,
+  "onset_offset_median_ms": 51.7,
+  "onset_offset_p90_ms": 252.7,
+  "sections": [
+    {
+      "t0": 0,
+      "bpm": 138.3,
+      "available": 0.64,
+      "rms": 0.0542
+    },
+    {
+      "t0": 10,
+      "bpm": 135.2,
+      "available": 0.0,
+      "rms": 0.091
+    },
+    {
+      "t0": 20,
+      "bpm": 137.4,
+      "available": 0.66,
+      "rms": 0.1093
+    },
+    {
+      "t0": 30,
+      "bpm": 138.0,
+      "available": 0.95,
+      "rms": 0.1309
+    },
+    {
+      "t0": 40,
+      "bpm": 138.1,
+      "available": 1.0,
+      "rms": 0.1719
+    },
+    {
+      "t0": 50,
+      "bpm": 137.7,
+      "available": 0.6,
+      "rms": 0.1849
+    },
+    {
+      "t0": 60,
+      "bpm": 137.3,
+      "available": 1.0,
+      "rms": 0.2111
+    },
+    {
+      "t0": 70,
+      "bpm": 137.5,
+      "available": 1.0,
+      "rms": 0.2097
+    },
+    {
+      "t0": 80,
+      "bpm": 137.9,
+      "available": 0.64,
+      "rms": 0.2152
+    },
+    {
+      "t0": 90,
+      "bpm": 138.1,
+      "available": 0.96,
+      "rms": 0.1612
+    },
+    {
+      "t0": 100,
+      "bpm": 137.3,
+      "available": 0.85,
+      "rms": 0.1726
+    },
+    {
+      "t0": 110,
+      "bpm": 139.7,
+      "available": 0.35,
+      "rms": 0.1799
+    },
+    {
+      "t0": 120,
+      "bpm": 137.9,
+      "available": 0.74,
+      "rms": 0.1963
+    },
+    {
+      "t0": 130,
+      "bpm": 138.3,
+      "available": 0.4,
+      "rms": 0.1792
+    },
+    {
+      "t0": 140,
+      "bpm": 137.6,
+      "available": 0.31,
+      "rms": 0.2143
+    },
+    {
+      "t0": 150,
+      "bpm": 137.7,
+      "available": 0.24,
+      "rms": 0.1954
+    },
+    {
+      "t0": 160,
+      "bpm": 137.2,
+      "available": 0.21,
+      "rms": 0.2013
+    },
+    {
+      "t0": 170,
+      "bpm": 137.6,
+      "available": 0.95,
+      "rms": 0.19
+    },
+    {
+      "t0": 180,
+      "bpm": 136.7,
+      "available": 0.14,
+      "rms": 0.2018
+    },
+    {
+      "t0": 190,
+      "bpm": 136.3,
+      "available": 0.06,
+      "rms": 0.1188
+    },
+    {
+      "t0": 200,
+      "bpm": 137.1,
+      "available": 0.73,
+      "rms": 0.0513
+    },
+    {
+      "t0": 210,
+      "bpm": 136.6,
+      "available": 0.63,
+      "rms": 0.0204
+    }
+  ]
+}
