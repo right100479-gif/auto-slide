@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Praise Master Pro - 통합 스마트 세트리스트 시스템 v7.6 (박자 동기 자동넘김)</title>
+    <title>AI Praise Master Pro - 통합 스마트 세트리스트 시스템 v7.7 (박자 자동넘김 · 곡 범위 가사 점프)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;600;700&family=Pretendard:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -46,8 +46,8 @@
     <div id="setup-screen" class="flex-1 p-6 md:p-10 overflow-y-auto flex flex-col align-items-center">
         <div class="w-full max-w-[1050px] mx-auto">
             <div class="text-center mb-8">
-                <h1 class="text-4xl md:text-5xl font-bold tracking-tight">AI PRAISE MASTER <span class="text-accent neon-glow-accent">PRO v7.6</span></h1>
-                <p class="text-gray-400 mt-3 text-lg">가사 인식 + 박자(리듬) 동기 자동 넘김 기반 실시간 찬양 세트리스트 송출 제어기</p>
+                <h1 class="text-4xl md:text-5xl font-bold tracking-tight">AI PRAISE MASTER <span class="text-accent neon-glow-accent">PRO v7.7</span></h1>
+                <p class="text-gray-400 mt-3 text-lg">가사 인식 + 박자 자동 넘김 + 곡 범위 가사 점프 기반 실시간 찬양 세트리스트 송출 제어기</p>
             </div>
             
             <div class="flex flex-wrap gap-3 justify-end mb-4">
@@ -67,7 +67,7 @@
 2. 꽃들도 (2)
 3. 은혜로다 (2)</textarea>
             </div>
-            <!-- [v7.6] 자동 넘김 박자(리듬) 동기 설정 -->
+            <!-- [v7.7] 자동 넘김 박자(리듬) 설정 · 음성 없이 박자만으로 넘김 -->
             <div class="bg-cardBg border border-cardBorder rounded-2xl p-6 mb-6 shadow-xl">
                 <div class="flex flex-wrap justify-between items-center gap-3">
                     <h3 class="text-accent font-semibold text-lg flex items-center gap-2">
@@ -96,10 +96,25 @@
                             <option value="relaxed">둔감 · 시끄러운 환경</option>
                         </select>
                     </label>
-                    <div class="flex flex-col gap-1">
-                        <span class="text-xs font-bold text-gray-400">동작 방식</span>
-                        <p class="text-[11px] text-gray-500 leading-relaxed">끝가사가 확인되면 곧바로 넘기지 않고 다음 박자에 맞춰 넘깁니다. 박자를 잡지 못하는 구간(설교·기도·무반주)에서는 자동으로 기존 규칙(진행률 78% + 끝가사 1초 유지)만 사용합니다. 음성인식과 같은 마이크를 함께 쓰며, 마이크 분석이 안 되면 이 기능만 꺼집니다.</p>
-                    </div>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="text-xs font-bold text-gray-400">슬라이드당 박자 (음성 없이 넘길 때)</span>
+                        <select id="beat-per-slide" class="bg-bgDark border border-cardBorder rounded-lg p-2.5 text-white text-sm outline-none focus:border-accent">
+                            <option value="4">4박 · 1마디 (빠른 곡)</option>
+                            <option value="8">8박 · 2마디 (기본)</option>
+                            <option value="12">12박 · 3마디</option>
+                            <option value="16">16박 · 4마디 (느린 곡)</option>
+                            <option value="24">24박 · 6마디</option>
+                            <option value="32">32박 · 8마디 (아주 느린 곡)</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="mt-4 pt-3 border-t border-cardBorder/60 flex flex-col gap-2">
+                    <label class="flex flex-wrap items-center gap-2.5 cursor-pointer select-none">
+                        <input type="checkbox" id="beat-only-toggle" class="w-5 h-5 accent-cyan-400 cursor-pointer">
+                        <span class="text-sm font-bold text-gray-200">음성 없이 박자만으로 자동 넘김</span>
+                        <span class="text-[11px] text-gray-500">마이크에 가사가 안 들려도 정한 박자마다 다음 장으로 넘깁니다.</span>
+                    </label>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">동작 방식: 끝가사가 확인되면 다음 박자에 맞춰 넘기고(박자 스냅), 음성인식이 꺼져 있거나 가사를 알아듣지 못하면 위에서 정한 박자 수마다 다음 장으로 넘깁니다. 가사가 인식되고 있으면 가사를 우선하고 박자 카운터를 0으로 되돌립니다. 박자를 잡지 못하는 구간(설교·기도·무반주)에서는 멈춥니다. 음성인식과 같은 마이크를 함께 쓰며, 마이크 분석이 안 되면 이 기능만 꺼집니다.</p>
                 </div>
             </div>
 
@@ -143,14 +158,25 @@
                 <span>박자 감지</span>
                 <span id="beat-status" class="text-gray-400 font-bold" style="cursor:pointer" onclick="retryBeatDetection()" title="눌러서 박자 감지를 다시 시도합니다.">대기</span>
             </div>
-            <div class="flex items-center gap-2 mb-3">
+            <div class="flex items-center gap-2 mb-2">
                 <span id="beat-dot" class="w-2.5 h-2.5 rounded-full bg-slate-600 inline-block transition-transform duration-100"></span>
                 <span id="beat-bpm" class="font-mono text-[11px] text-gray-400">-- BPM</span>
                 <span id="beat-pending" class="hidden text-[11px] font-bold text-success ml-auto animate-pulse">박자 대기 중</span>
             </div>
+            <div class="flex justify-between items-center text-sm mb-1">
+                <span>다음 넘김까지</span>
+                <span id="beat-count" class="font-mono text-[11px] text-gray-400">--</span>
+            </div>
+            <div class="w-full h-1.5 bg-bgDark border border-cardBorder rounded-full overflow-hidden mb-2">
+                <div id="beat-count-bar" class="h-full w-0 bg-gradient-to-r from-warning to-success transition-all duration-100"></div>
+            </div>
             <div class="flex justify-between items-center text-sm mb-2">
                 <span>현재 송출 곡</span>
                 <span id="current-song-title" class="text-accent font-bold truncate max-w-[180px] text-right">-</span>
+            </div>
+            <div class="flex justify-between items-center text-sm mb-2">
+                <span>다음 곡</span>
+                <span id="next-song-title" class="text-gray-400 font-bold truncate max-w-[180px] text-right">-</span>
             </div>
             <div class="flex justify-between items-center text-sm mb-3">
                 <span>슬라이드 수량</span>
@@ -195,6 +221,7 @@
         <button class="bg-warning text-bgDark px-5 py-2.5 rounded-xl font-bold hover:opacity-90 transition flex items-center gap-2 text-sm hidden" id="btn-open-drawer-live"><i class="fa-solid fa-file-lines"></i> 전체 가사</button>
         <button class="bg-success text-white px-5 py-2.5 rounded-xl font-bold hover:opacity-90 transition flex items-center gap-2 text-sm hidden" id="btn-projector"><i class="fa-solid fa-desktop"></i> 📺 프로젝터 송출</button>
         <button class="border border-cardBorder text-gray-400 px-5 py-2.5 rounded-xl font-bold hover:bg-slate-800 transition text-sm disabled:opacity-40 disabled:cursor-not-allowed" id="btn-prev" disabled>이전</button>
+        <button class="bg-cardBg border border-cardBorder text-gray-300 px-5 py-2.5 rounded-xl font-bold hover:bg-slate-800 transition flex items-center gap-2 text-sm hidden" id="btn-beat-only"><i class="fa-solid fa-drum"></i> 🥁 박자만으로 넘김</button>
         <button class="bg-accent text-bgDark px-6 py-2.5 rounded-xl font-bold hover:opacity-90 transition flex items-center gap-2 text-sm hidden" id="btn-mic-toggle">🎙️ 음성 인식 시작</button>
         <button class="border border-cardBorder text-gray-400 px-5 py-2.5 rounded-xl font-bold hover:bg-slate-800 transition text-sm disabled:opacity-40 disabled:cursor-not-allowed" id="btn-next" disabled>다음</button>
     </div>
@@ -559,6 +586,246 @@
         }
         /* === BEAT-CORE-END === */
 
+        /* === SONG-NAV-CORE-START === */
+        // v7.7 곡 범위·가사 점프·박자 카운터 코어입니다.
+        // DOM·오디오 장치에 의존하지 않는 순수 로직만 모았습니다(검증 스크립트에서 그대로 호출).
+        const SONG_NAV = {
+            MIN_SPEECH_CHARS: 4,          // 이보다 짧은 말은 점프 판단에 쓰지 않음
+            STRONG_MATCH_MIN: 0.86,       // 강한 발성 + 이 정도 가사 일치면 그 슬라이드로 점프
+            VERY_STRONG_MATCH_MIN: 0.97,  // 발성이 약해도 받아 주는 아주 높은 일치(거의 그대로 부른 경우)
+            VERY_STRONG_MIN_CHARS: 8,
+            SELF_MARGIN: 0.04,            // 지금 슬라이드 가사보다 이만큼 더 맞아야 점프
+            NEXT_SONG_MARGIN: 0.04,       // 다음 곡 후보가 현재 곡 후보보다 이만큼 더 맞아야 넘어감
+            JUMP_COOLDOWN_MS: 1200,       // 점프 연속 오작동 방지
+            REPEAT_GUARD_MS: 4000,        // 같은 슬라이드·같은 가사 반복 방지
+            MIN_SEGMENT_CHARS: 4,
+            ENERGY_SPIKE_RATIO: 1.9,      // 최근 평균 대비 이만큼 크게 들리면 '강하게 부름'
+            ENERGY_SPIKE_MIN_RMS: 0.005,
+            BEAT_COUNTS: [4, 8, 12, 16, 24, 32],
+            DEFAULT_BEATS_PER_SLIDE: 8,
+            MAX_BEATS_PER_CALL: 1,   // 한 프레임에 두 박을 세면 간격이 한 박 짧아지므로 1박만
+            MIN_BEAT_ADVANCE_MS: 900
+        };
+
+        function clampBeatsPerSlide(value) {
+            const n = Number(value);
+            return SONG_NAV.BEAT_COUNTS.indexOf(n) >= 0 ? n : SONG_NAV.DEFAULT_BEATS_PER_SLIDE;
+        }
+
+        // 연속된 같은 곡명 슬라이드를 한 곡 구간으로 묶습니다(곡명이 비어 있으면 앞 곡에 이어 붙임).
+        function buildSongSegments(slides) {
+            const segments = [];
+            if (!Array.isArray(slides)) return segments;
+            for (let i = 0; i < slides.length; i++) {
+                const slide = slides[i];
+                if (!slide) continue;
+                const title = String(slide.songTitle || '').trim();
+                const last = segments[segments.length - 1];
+                if (last && (last.title === title || title === '')) { last.end = i; continue; }
+                segments.push({ title: title || '지정되지 않은 찬양', start: i, end: i });
+            }
+            return segments;
+        }
+
+        // 지금 부르는 곡(current)과 바로 다음에 준비된 곡(next)의 슬라이드 범위를 돌려줍니다.
+        function getSongContext(slides, index) {
+            const segments = buildSongSegments(slides);
+            let current = null, currentPos = -1;
+            for (let i = 0; i < segments.length; i++) {
+                if (index >= segments[i].start && index <= segments[i].end) { current = segments[i]; currentPos = i; break; }
+            }
+            return {
+                segments: segments,
+                current: current,
+                next: (currentPos >= 0 && currentPos < segments.length - 1) ? segments[currentPos + 1] : null
+            };
+        }
+
+        // 다음 장 인덱스(마지막 곡의 마지막 장이면 null). 곡이 바뀌면 자동으로 다음 곡 첫 장이 됩니다.
+        function getAdvanceTarget(slides, index) {
+            if (!Array.isArray(slides) || index < 0 || index >= slides.length - 1) return null;
+            return index + 1;
+        }
+
+        // 들린 말 안에서 가사 한 줄 길이만큼 잘라 가장 비슷한 구간의 자모 유사도(0~1)를 구합니다.
+        // 가사 줄보다 짧게 들리면 창이 없어 0 — 몇 글자 토막으로 엉뚱한 장에 튀지 않게 합니다.
+        function bestWindowSimilarity(a, b) {
+            const sa = decomposeHangulToJamo(a);
+            const sb = decomposeHangulToJamo(b);
+            if (!sa || !sb) return 0;
+            if (sa.indexOf(sb) >= 0) return 1;
+            const len = sb.length;
+            if (len < 2 || sa.length < len) return 0;
+            let best = 0;
+            for (let i = 0; i <= sa.length - len; i++) {
+                const sub = sa.substring(i, i + len);
+                const distance = getLevenshteinDistance(sub, sb);
+                const similarity = 1 - distance / len;
+                if (similarity > best) best = similarity;
+                if (best >= 0.995) break;
+            }
+            return Math.max(0, Math.min(1, best));
+        }
+
+        // 가사 한 구절과 들린 말을 비교해 0~1 점수를 냅니다(2글자 조각 포함률 + 자모 유사도).
+        function scoreLyricSegment(speech, segment) {
+            const s = normalizeKoreanText(speech);
+            const t = normalizeKoreanText(segment);
+            if (!s || !t || t.length < 2) return 0;
+            let hits = 0, total = 0;
+            for (let i = 0; i <= t.length - 2; i++) {
+                const gram = t.substring(i, i + 2);
+                total++;
+                if (s.indexOf(gram) >= 0) hits++;
+            }
+            const coverage = total > 0 ? hits / total : 0;
+            // 2글자 조각이 하나도 겹치지 않으면 자모 비교(비싼 계산)를 건너뜁니다.
+            if (hits === 0) return 0;
+            const fuzzy = bestWindowSimilarity(s, t);
+            return Math.max(coverage, fuzzy * 0.98);
+        }
+
+        // 슬라이드 가사를 줄 단위로 쪼개 가장 잘 맞는 한 줄의 점수를 씁니다.
+        // (인도자가 슬라이드의 첫 줄만 강하게 불러도 그 슬라이드를 찾을 수 있게)
+        function scoreSlideLyric(speech, lyricText) {
+            const text = String(lyricText || '');
+            const segments = [text].concat(text.split(/\n+/).map(part => part.trim()).filter(Boolean));
+            let best = 0, bestSegment = '';
+            for (let i = 0; i < segments.length; i++) {
+                const compact = normalizeKoreanText(segments[i]);
+                if (compact.length < SONG_NAV.MIN_SEGMENT_CHARS) continue;
+                const score = scoreLyricSegment(speech, segments[i]);
+                if (score > best) { best = score; bestSegment = compact; }
+            }
+            return { score: best, segment: bestSegment };
+        }
+
+        // 인도자가 강하게 말한 가사를 현재 곡(앞쪽)과 바로 다음 곡에서 찾아 이동할 슬라이드를 고릅니다.
+        // 뒤로 돌아가는 점프는 하지 않습니다(같은 후렴이 여러 번 나와도 지나온 장으로 튀지 않게).
+        function detectSpeechJump(params) {
+            params = params || {};
+            const slides = params.slides || [];
+            const index = Number(params.index);
+            if (!slides[index]) return null;
+            const speech = normalizeKoreanText(params.speech || '');
+            if (speech.length < SONG_NAV.MIN_SPEECH_CHARS) return null;
+            const now = Number.isFinite(params.nowMs) ? params.nowMs : 0;
+            const last = params.lastJump || null;
+            if (last && Number.isFinite(last.at) && (now - last.at) < SONG_NAV.JUMP_COOLDOWN_MS) return null;
+
+            const strong = !!params.strong;
+            const minScore = strong ? SONG_NAV.STRONG_MATCH_MIN : SONG_NAV.VERY_STRONG_MATCH_MIN;
+            const minChars = strong ? SONG_NAV.MIN_SPEECH_CHARS : SONG_NAV.VERY_STRONG_MIN_CHARS;
+            if (speech.length < minChars) return null;
+
+            const selfScore = scoreSlideLyric(speech, slides[index].rawText || '').score;
+            const required = Math.max(minScore, selfScore + SONG_NAV.SELF_MARGIN);
+
+            const ctx = getSongContext(slides, index);
+            const scan = function (from, to, scope) {
+                let best = null;
+                for (let i = from; i <= to; i++) {
+                    if (i === index || !slides[i]) continue;
+                    const result = scoreSlideLyric(speech, slides[i].rawText || '');
+                    if (!best || result.score > best.score) {
+                        best = { index: i, score: result.score, segment: result.segment, scope: scope };
+                    }
+                }
+                return best;
+            };
+
+            const currentBest = ctx.current ? scan(index + 1, ctx.current.end, 'current') : null;
+            const nextBest = ctx.next ? scan(ctx.next.start, ctx.next.end, 'next') : null;
+
+            const acceptable = function (candidate) {
+                if (!candidate || candidate.score < required) return false;
+                if (!strong && String(candidate.segment || '').length < SONG_NAV.VERY_STRONG_MIN_CHARS) return false;
+                if (last && last.index === candidate.index && last.segment === candidate.segment
+                    && (now - last.at) < SONG_NAV.REPEAT_GUARD_MS) return false;
+                return true;
+            };
+
+            if (acceptable(currentBest)) return currentBest;
+            if (acceptable(nextBest) && nextBest.score >= required + SONG_NAV.NEXT_SONG_MARGIN
+                && (!currentBest || nextBest.score >= currentBest.score + SONG_NAV.NEXT_SONG_MARGIN)) {
+                return nextBest;
+            }
+            return null;
+        }
+
+        function createBeatAdvanceState() {
+            return { beats: 0, cursor: null, ready: false };
+        }
+
+        function resetBeatAdvanceState(state) {
+            if (!state) return;
+            state.beats = 0;
+            state.cursor = null;
+            state.ready = false;
+        }
+
+        // 박자 카운터 한 걸음. 잠금이 풀리면 위상 기준점만 버리고(복귀할 때 몰아서 넘어가지 않게)
+        // 이미 센 박자는 남겨 둡니다. 설정한 박자에 닿으면 ready 가 되고,
+        // allowAdvance 가 true 인 박에서 다음 장으로 넘길 것을 알려 줍니다.
+        function stepBeatAdvance(state, params) {
+            params = params || {};
+            const beatsPerSlide = clampBeatsPerSlide(params.beatsPerSlide);
+            const result = {
+                tick: false, advance: false, ready: !!state.ready,
+                beats: state.beats, remaining: Math.max(0, beatsPerSlide - state.beats),
+                secondsLeft: null, cursor: state.cursor
+            };
+            if (!params.enabled) {
+                resetBeatAdvanceState(state);
+                result.beats = 0; result.ready = false; result.remaining = beatsPerSlide; result.cursor = null;
+                return result;
+            }
+            if (!params.locked || !params.tempo || !Number.isFinite(params.nowSec)) {
+                state.cursor = null;
+                result.cursor = null;
+                return result;
+            }
+            const period = Number(params.tempo.period);
+            if (!(period > 0)) { state.cursor = null; result.cursor = null; return result; }
+            if (state.cursor === null || !Number.isFinite(state.cursor)) {
+                state.cursor = nextBeatAfter(params.tempo, params.nowSec);
+                result.cursor = state.cursor;
+                return result;
+            }
+            if (state.cursor < params.nowSec - period * 2) {
+                state.cursor = nextBeatAfter(params.tempo, params.nowSec - period * 0.5);
+                result.cursor = state.cursor;
+                return result;
+            }
+            let guard = 0;
+            while (params.nowSec >= state.cursor && guard++ < SONG_NAV.MAX_BEATS_PER_CALL) {
+                state.beats += 1;
+                result.tick = true;
+                // 한 박은 정확히 한 주기씩 전진시키고, 위상 추정치가 크게 어긋났을 때만 격자에 다시 붙입니다.
+                // (매 박 위상에 재정렬하면 추정 오차가 쌓여 8박 간격이 한 박씩 짧아지거나 길어집니다)
+                state.cursor = state.cursor + period;
+                const gridNext = nextBeatAfter(params.tempo, state.cursor - period * 0.5);
+                if (Math.abs(gridNext - state.cursor) > period * 0.35) state.cursor = gridNext;
+                if (state.beats >= beatsPerSlide) {
+                    state.beats = beatsPerSlide;
+                    state.ready = true;
+                }
+                if (state.ready && params.allowAdvance !== false) {
+                    result.advance = true;
+                    state.beats = 0;
+                    state.ready = false;
+                    break;
+                }
+            }
+            result.beats = state.beats;
+            result.ready = !!state.ready;
+            result.remaining = Math.max(0, beatsPerSlide - state.beats);
+            result.cursor = state.cursor;
+            result.secondsLeft = result.remaining > 0 ? result.remaining * period : 0;
+            return result;
+        }
+        /* === SONG-NAV-CORE-END === */
+
         function showNotification(message, type = 'success') {
             let toast = document.createElement('div');
             toast.style.cssText = `
@@ -593,6 +860,11 @@
         let currentSlideKeywordsSet = new Set();
         let detectedKeywordsSet = new Set();
         let currentProgress = 0;
+
+        // ⭐ v7.7 가사 점프(강한 발성) 상태
+        let lastJumpInfo = null;       // { index, at, segment, scope }
+        let lastJumpAt = 0;            // 마지막 점프 시각(절수 지시 포함)
+        let lastSpeechResultTime = 0;  // 마지막 음성인식 결과 시각
         
         // ⭐ 세분화된 3단계 STT 버퍼 시스템
         let progressBuffer = ""; // 가창 진행률 누적
@@ -608,13 +880,17 @@
         const PROGRESS_BUFFER_LENGTH = 260;         // 진행률 누적 버퍼
         // v7.6 박자 동기 설정·상태 (localStorage 에 따로 저장해 세팅 파일과 섞이지 않게 함)
         const BEAT_SETTINGS_KEY = 'praise_master_beat_settings_v1';
-        const beatSettings = { snapEnabled: true, maxWaitMs: 400, sensitivity: 'normal' };
+        // v7.7: beatOnly = "음성 없이 박자만으로 자동 넘김", beatsPerSlide = 슬라이드당 박자 수
+        const beatSettings = { snapEnabled: true, maxWaitMs: 400, sensitivity: 'normal', beatOnly: true, beatsPerSlide: 8 };
         const BEAT_MIN_RMS = { sensitive: 0.004, normal: 0.006, relaxed: 0.009 };
 
         const beatState = {
-            running: false, audible: false, bpm: 0, confidence: 0,
+            running: false, audible: false, bpm: 0, confidence: 0, voiceStrong: false,
             status: 'off', statusText: '', tempoUpdatedMs: 0, lastOnsetSec: -999
         };
+        // v7.7: 박자 카운터·강한 발성 감지 상태
+        const beatAdvanceState = createBeatAdvanceState();
+        let beatFastRms = 0, beatSlowRms = 0, beatStartSec = -999, beatLastStrongSec = -999, lastBeatAdvanceAt = 0;
 
         let beatCtx = null, beatStream = null, beatAnalyser = null, beatSourceNode = null;
         let beatTimeBuf = null, beatFreqBuf = null, beatPrevFreq = null;
@@ -1271,8 +1547,14 @@
             document.getElementById('btn-prev').disabled = false; document.getElementById('btn-next').disabled = false;
             btnMicToggle.classList.remove('hidden'); btnProjector.classList.remove('hidden');
             document.getElementById('btn-edit-back').classList.remove('hidden');
+            document.getElementById('btn-beat-only').classList.remove('hidden');
             btnOpenDrawerLive.classList.remove('hidden'); btnOpenDrawerSetup.classList.add('hidden'); closeLyricsDrawer();
             updateSlide(0);
+            // v7.7: 「음성 없이 박자만으로 자동 넘김」이 켜져 있으면 시작과 함께 마이크 분석을 켭니다.
+            if (beatSettings.beatOnly && beatSettings.snapEnabled) {
+                updateBeatOnlyButton();
+                startBeatDetection();
+            }
         }
 
         function updateSlide(index) {
@@ -1281,6 +1563,12 @@
             currentIndex = index; slideView.src = slidesData[currentIndex].fileUrl;
             document.getElementById('page-counter').innerText = `${currentIndex + 1} / ${slidesData.length}`;
             document.getElementById('current-song-title').innerText = slidesData[currentIndex].songTitle;
+            // v7.7: 다음 곡 표시 + 박자 카운터 초기화(가사 인식으로 넘어왔으면 박자도 처음부터)
+            const songCtx = getSongContext(slidesData, currentIndex);
+            const nextSongEl = document.getElementById('next-song-title');
+            if (nextSongEl) nextSongEl.innerText = songCtx.next ? songCtx.next.title : '마지막 곡';
+            resetBeatAdvanceState(beatAdvanceState);
+            renderBeatCounter();
 
             currentSlideKeywordsSet = slidesData[currentIndex].keywordsSet;
             detectedKeywordsSet = new Set();
@@ -1348,10 +1636,13 @@
                     const wait = Number(parsed.maxWaitMs);
                     if ([200, 400, 600, 800].includes(wait)) beatSettings.maxWaitMs = wait;
                     if (['sensitive', 'normal', 'relaxed'].includes(parsed.sensitivity)) beatSettings.sensitivity = parsed.sensitivity;
+                    if (typeof parsed.beatOnly === 'boolean') beatSettings.beatOnly = parsed.beatOnly;
+                    if (parsed.beatsPerSlide !== undefined) beatSettings.beatsPerSlide = clampBeatsPerSlide(parsed.beatsPerSlide);
                 }
             } catch (err) { console.warn('박자 설정 불러오기 실패:', err); }
             syncBeatSettingsUI();
             renderBeatStatus();
+            renderBeatCounter();
         }
 
         function saveBeatSettings() {
@@ -1363,9 +1654,13 @@
             const toggle = document.getElementById('beat-snap-toggle');
             const waitSel = document.getElementById('beat-max-wait');
             const sensSel = document.getElementById('beat-sensitivity');
+            const onlyToggle = document.getElementById('beat-only-toggle');
+            const perSlideSel = document.getElementById('beat-per-slide');
             if (toggle) toggle.checked = !!beatSettings.snapEnabled;
             if (waitSel) waitSel.value = String(beatSettings.maxWaitMs);
             if (sensSel) sensSel.value = beatSettings.sensitivity;
+            if (onlyToggle) onlyToggle.checked = !!beatSettings.beatOnly;
+            if (perSlideSel) perSlideSel.value = String(clampBeatsPerSlide(beatSettings.beatsPerSlide));
         }
 
         function renderBeatStatus() {
@@ -1388,12 +1683,93 @@
                     : '-- BPM';
             }
             if (pendingEl) pendingEl.classList.toggle('hidden', !pendingAdvance);
+            updateBeatOnlyButton();
         }
 
         function setBeatStatus(kind, text) {
             beatState.status = kind;
             beatState.statusText = text || '';
             renderBeatStatus();
+        }
+
+        // 라이브 모니터의 "다음 넘김까지" 표시(몇 박째/남은 박/예상 초)
+        function renderBeatCounter(nowSec, lockedOverride) {
+            const countEl = document.getElementById('beat-count');
+            const barEl = document.getElementById('beat-count-bar');
+            if (!countEl) return;
+            const total = clampBeatsPerSlide(beatSettings.beatsPerSlide);
+            const locked = (typeof lockedOverride === 'boolean') ? lockedOverride : isBeatLocked();
+            const enabled = !!beatSettings.snapEnabled && !!beatSettings.beatOnly;
+            let text = '';
+            let pct = 0;
+            if (!enabled) {
+                text = '박자 자동 넘김 꺼짐';
+            } else if (!beatState.running) {
+                text = '마이크 대기';
+            } else if (!locked) {
+                text = '박자 대기 · ' + total + '박 설정';
+            } else {
+                const beats = Math.min(total, beatAdvanceState.beats);
+                pct = Math.round((beats / total) * 100);
+                if (beatAdvanceState.ready) {
+                    text = beats + '/' + total + '박 · 가사 인식 중(다음 박에 넘김)';
+                } else {
+                    const period = beatTempo ? beatTempo.period : 0;
+                    const seconds = period ? Math.max(0, (total - beats) * period) : 0;
+                    text = beats + '/' + total + '박 · ' + (total - beats) + '박 남음'
+                        + (seconds > 0 ? ' (약 ' + seconds.toFixed(1) + '초)' : '');
+                }
+            }
+            countEl.textContent = text;
+            countEl.className = 'font-mono text-[11px] ' + (locked ? 'text-success' : 'text-gray-400');
+            if (barEl) barEl.style.width = (enabled && locked ? pct : 0) + '%';
+        }
+
+        function updateBeatOnlyButton() {
+            const btn = document.getElementById('btn-beat-only');
+            if (!btn) return;
+            if (beatState.running && !isListening) {
+                btn.innerHTML = '<i class="fa-solid fa-drum"></i> 🥁 박자 감지 중지';
+                btn.classList.add('border-accent');
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-drum"></i> 🥁 박자만으로 넘김';
+                btn.classList.remove('border-accent');
+            }
+        }
+
+        // 음성인식이 지금 슬라이드 가사를 실제로 듣고 있는지.
+        // 그럴 때는 가사 규칙이 넘김을 맡고, 박자 카운터는 목표 박자에 닿아도 기다립니다.
+        function isSttLyricsActive() {
+            if (!isListening) return false;
+            const since = Date.now() - lastSpeechResultTime;
+            if (since > 5000) return false;   // 5초 넘게 인식 결과가 없으면 '가사가 안 들리는' 것으로 봅니다
+            if (currentProgress >= AUTO_ADVANCE_PROGRESS_THRESHOLD * 0.5) return true;
+            return since < 2500 && currentProgress >= 15;
+        }
+
+        // 인도자가 강하게 부르는 순간인지(마이크 에너지가 최근 평균보다 크게 올라갔는지)
+        function isVoiceStrongNow() {
+            if (!beatState.running) return false;
+            return !!beatState.voiceStrong;
+        }
+
+        // 박자 카운터가 다음 장으로 넘기는 실제 동작
+        function advanceByBeatCount() {
+            if (!liveScreen || liveScreen.style.display !== 'flex') return;
+            if (Date.now() - lastBeatAdvanceAt < SONG_NAV.MIN_BEAT_ADVANCE_MS) return;
+            if (pendingAdvance) cancelPendingAdvance();
+            const target = getAdvanceTarget(slidesData, currentIndex);
+            if (target === null) { resetBeatAdvanceState(beatAdvanceState); return; }
+            lastBeatAdvanceAt = Date.now();
+            lastTriggerTime = Date.now();
+            const ctx = getSongContext(slidesData, currentIndex);
+            const enteringNextSong = !!(ctx.current && ctx.next && target >= ctx.next.start);
+            updateSlide(target);
+            if (enteringNextSong) {
+                showNotification('박자 자동 · 다음 곡 [' + slidesData[target].songTitle + '] 첫 장으로 전환', 'success');
+            } else {
+                showNotification('박자 자동 넘김 (' + beatSettings.beatsPerSlide + '박)', 'success');
+            }
         }
 
         async function startBeatDetection() {
@@ -1435,6 +1811,10 @@
                 beatSmoothedRms = 0;
                 beatLastLoudSec = -999; beatLastEstimateSec = -999; beatLastUiSec = -999;
                 beatPrevBpm = 0; beatRecentBpms = [];
+                beatFastRms = 0; beatSlowRms = 0;
+                beatStartSec = beatCtx ? beatCtx.currentTime : 0;
+                beatLastStrongSec = -999; beatState.voiceStrong = false;
+                resetBeatAdvanceState(beatAdvanceState);
                 beatState.running = true; beatState.audible = false;
                 beatState.bpm = 0; beatState.confidence = 0;
                 beatState.status = 'listening';
@@ -1461,10 +1841,13 @@
         function pauseBeatDetection() {
             beatState.running = false;
             beatState.audible = false;
+            beatState.voiceStrong = false;
             beatState.status = 'off';
             beatState.confidence = 0;
+            resetBeatAdvanceState(beatAdvanceState);
             if (beatRafHandle) { cancelAnimationFrame(beatRafHandle); beatRafHandle = null; }
             renderBeatStatus();
+            renderBeatCounter();
         }
 
         function stopBeatDetection() {
@@ -1476,11 +1859,12 @@
             if (beatStream) { beatStream.getTracks().forEach(track => { try { track.stop(); } catch (err) {} }); beatStream = null; }
             if (beatCtx) { try { beatCtx.close(); } catch (err) {} beatCtx = null; beatAnalyser = null; }
             renderBeatStatus();
+            renderBeatCounter();
         }
 
         function retryBeatDetection() {
             if (!liveScreen || liveScreen.style.display !== 'flex') { showNotification('박자 감지는 라이브 화면에서만 켤 수 있습니다.', 'warning'); return; }
-            if (!isListening) { showNotification('먼저 🎙️ 음성 인식을 시작해 주세요. 마이크를 함께 씁니다.', 'warning'); return; }
+            if (!isListening && !beatSettings.beatOnly) { showNotification('먼저 🎙️ 음성 인식을 시작하거나 「음성 없이 박자만으로 자동 넘김」을 켜 주세요.', 'warning'); return; }
             if (beatState.running) { showNotification(`박자 감지 동작 중 (${beatState.bpm ? beatState.bpm.toFixed(1) + ' BPM' : '박자 찾는 중'})`, 'success'); return; }
             startBeatDetection();
         }
@@ -1542,13 +1926,36 @@
                     beatRecentBpms = beatRecentBpms.concat([tempo.bpm]).slice(-5);
                 }
             }
+            // v7.7: 인도자가 강하게 부르는 순간(에너지 급상승) 표시 — 가사 점프의 조건으로 씁니다.
+            beatFastRms = beatFastRms * 0.55 + rms * 0.45;
+            beatSlowRms = beatSlowRms * 0.985 + rms * 0.015;
+            if (nowSec - beatStartSec > 2 && beatSlowRms > SONG_NAV.ENERGY_SPIKE_MIN_RMS
+                && beatFastRms > Math.max(0.01, beatSlowRms * SONG_NAV.ENERGY_SPIKE_RATIO)) {
+                beatLastStrongSec = nowSec;
+            }
+            beatState.voiceStrong = (nowSec - beatLastStrongSec) <= 0.7;
+
             beatState.confidence = (beatTempo && beatState.audible) ? beatTempo.confidence : 0;
-            beatState.status = isBeatLocked() ? 'locked' : 'listening';
+            const lockedNow = isBeatLocked();
+
+            // v7.7: 음성 없이 박자만으로 넘기는 카운터
+            const beatStep = stepBeatAdvance(beatAdvanceState, {
+                enabled: !!beatSettings.snapEnabled && !!beatSettings.beatOnly,
+                locked: lockedNow,
+                tempo: beatTempo,
+                nowSec: nowSec,
+                beatsPerSlide: beatSettings.beatsPerSlide,
+                allowAdvance: !isSttLyricsActive()
+            });
+            if (beatStep.advance) advanceByBeatCount();
+
+            beatState.status = lockedNow ? 'locked' : 'listening';
 
             if (nowSec - beatLastUiSec > 0.1) {
                 beatLastUiSec = nowSec;
                 renderBeatStatus();
                 paintBeatPulse(nowSec);
+                renderBeatCounter(nowSec, lockedNow);
             }
         }
 
@@ -1639,11 +2046,18 @@
         function commitAdvance(reason, snapped) {
             if (pendingAdvance && pendingAdvance.timerId) clearTimeout(pendingAdvance.timerId);
             pendingAdvance = null;
-            if (currentIndex >= slidesData.length - 1) { renderBeatStatus(); return; }
+            const target = getAdvanceTarget(slidesData, currentIndex);
+            if (target === null) { renderBeatStatus(); return; }
             lastTriggerTime = Date.now();
-            updateSlide(currentIndex + 1);
+            const ctx = getSongContext(slidesData, currentIndex);
+            const enteringNextSong = !!(ctx.current && ctx.next && target >= ctx.next.start);
+            updateSlide(target);
             renderBeatStatus();
-            if (!snapped) showNotification(reason ? `${reason}: 다음 장 이동` : '다음 장 이동', 'success');
+            if (enteringNextSong) {
+                showNotification(`${reason || '자동'} → 다음 곡 [${slidesData[target].songTitle}] 첫 장`, 'success');
+            } else if (!snapped) {
+                showNotification(reason ? `${reason}: 다음 장 이동` : '다음 장 이동', 'success');
+            }
         }
 
         function cancelPendingAdvance() {
@@ -1685,6 +2099,7 @@
                     else interim += e.results[i][0].transcript;
                 }
                 
+                lastSpeechResultTime = Date.now();   // v7.7: 박자 넘김이 '가사 인식 중'인지 판단
                 // ⭐ v7.5 오작동 방지 3: STT 결과를 누적하되, 무의미한 말/짧은 추임새는 제외
                 const cleanFinal = normalizeKoreanText(final);
                 if (cleanFinal.length > 0 && !isMeaninglessSpeech(cleanFinal)) {
@@ -1732,60 +2147,66 @@
             try { recognition.start(); } catch (err) { isListening = false; }
         }
 
-        // [🔒 가창 안전락 프로세서 및 자동 전환 기믹 메커니즘]
+        // [🔒 가창 안전락 프로세서 · 곡 범위 가사 점프 · 자동 전환 기믹]
         function checkSpeechMatch() {
             const now = Date.now();
-            if (now - lastTriggerTime < AUTO_ADVANCE_COOLDOWN_MS) return; // 연속 스킵 방지 쿨다운 레이어
-
             const cur = slidesData[currentIndex];
             if (!cur) return;
 
-            // [우선순위 1] 명시적 절수 음성 인터럽트 워프 (항시 허용)
-            if (jumpBuffer.includes("일절") || jumpBuffer.includes("1절") || jumpBuffer.includes("일저")) { jumpToVerse("1절"); return; }
-            if (jumpBuffer.includes("이절") || jumpBuffer.includes("2절") || jumpBuffer.includes("이저")) { jumpToVerse("2절"); return; }
-            if (jumpBuffer.includes("삼절") || jumpBuffer.includes("3절") || jumpBuffer.includes("삼저")) { jumpToVerse("3절"); return; }
-            if (jumpBuffer.includes("후렴") || jumpBuffer.includes("코러스") || jumpBuffer.includes("후려")) { jumpToVerse("후렴"); return; }
+            // [우선순위 1] 절수/후렴 지시 — 지금 부르는 곡 안에서만 움직입니다.
+            // [우선순위 2] 인도자가 특정 가사를 강하게 말하면 그 슬라이드로 바로 점프
+            //            범위: 지금 부르는 곡 → 준비된 바로 다음 곡 (그 밖의 곡으로는 튀지 않음)
+            if (now - lastJumpAt >= SONG_NAV.JUMP_COOLDOWN_MS) {
+                if (jumpBuffer.includes("일절") || jumpBuffer.includes("1절") || jumpBuffer.includes("일저")) { jumpToVerse("1절"); return; }
+                if (jumpBuffer.includes("이절") || jumpBuffer.includes("2절") || jumpBuffer.includes("이저")) { jumpToVerse("2절"); return; }
+                if (jumpBuffer.includes("삼절") || jumpBuffer.includes("3절") || jumpBuffer.includes("삼저")) { jumpToVerse("3절"); return; }
+                if (jumpBuffer.includes("후렴") || jumpBuffer.includes("코러스") || jumpBuffer.includes("후려")) { jumpToVerse("후렴"); return; }
 
-            // ⭐ 오작동 방지 4: 현재 슬라이드의 첫 가사를 반복하여 부른 경우 점프 무시 (Self-repeating 방어)
-            const currentFirstWord = cur.firstWord;
-            let isSelfRepeating = false;
-            if (currentFirstWord && checkPhoneticFuzzyMatch(jumpBuffer, currentFirstWord, 0.90)) {
-                isSelfRepeating = true;
+                const jump = detectSpeechJump({
+                    slides: slidesData,
+                    index: currentIndex,
+                    speech: jumpBuffer,
+                    strong: isVoiceStrongNow(),
+                    nowMs: now,
+                    lastJump: lastJumpInfo
+                });
+                if (jump) { performSpeechJump(jump); return; }
             }
 
-            // ⭐ 오작동 방지 5: 동일 곡 내의 다른 절(1절, 2절, 후렴)로 자연스러운 점프 (다른 곡으로의 점프 차단)
-            if (!isSelfRepeating) {
-                const currentSong = cur.songTitle;
-                for (let i = 0; i < slidesData.length; i++) {
-                    if (i === currentIndex) continue;
-                    // 현재 부르고 있는 곡 안에서만 검사 허용
-                    if (slidesData[i].songTitle !== currentSong) continue;
-                    // 주요 절 단위(1, 2, 3절, 후렴)만 매칭 대상에 포함
-                    if (!["1절","2절","3절","후렴"].includes(slidesData[i].verseLabel)) continue;
-
-                    const firstWord = slidesData[i].firstWord;
-                    // 6자리 문자에 대한 0.92 매칭은 매우 엄격한 유사도를 요구함
-                    if (firstWord && checkPhoneticFuzzyMatch(jumpBuffer, firstWord, 0.92)) {
-                        lastTriggerTime = now;
-                        updateSlide(i);
-                        showNotification(`[${slidesData[i].verseLabel}] 파트 이동`, "success");
-                        return;
-                    }
-                }
-            }
-
-            // ⭐ v7.6 박자 동기 자동 넘김
-            // 진행률 78% + 끝가사 1초 유지 조건은 evaluateAutoAdvance 가 판단하고,
-            // 실제 화면 전환은 다음 박자에 맞춰 스냅합니다(박자를 못 잡으면 곧바로 전환).
+            // [우선순위 3] 일반 자동 넘김: 진행률 78% + 끝가사 1초 유지 → 다음 박자 스냅.
+            // 연속 스킵 방지 쿨다운은 이 경로에만 적용합니다(점프는 위에서 따로 막음).
+            if (now - lastTriggerTime < AUTO_ADVANCE_COOLDOWN_MS) return;
             evaluateAutoAdvance();
         }
 
+        // 강한 발성으로 찾은 슬라이드로 1초 대기 없이 바로 이동합니다.
+        function performSpeechJump(jump) {
+            if (!jump || jump.index === currentIndex) return;
+            const target = slidesData[jump.index];
+            if (!target) return;
+            if (pendingAdvance) cancelPendingAdvance();
+            lastJumpAt = Date.now();
+            lastJumpInfo = { index: jump.index, at: lastJumpAt, segment: jump.segment, scope: jump.scope };
+            lastTriggerTime = lastJumpAt;
+            updateSlide(jump.index);
+            const where = jump.scope === 'next' ? '다음 곡' : '같은 곡';
+            showNotification(`${where} [${target.songTitle}] ${target.verseLabel} 슬라이드로 점프 (일치 ${Math.round(jump.score * 100)}%)`, "success");
+        }
+
+        // 절수/후렴 지시도 지금 부르는 곡 안에서만 찾습니다(다른 곡의 같은 절로 튀지 않게).
         function jumpToVerse(label) {
-            const currentSong = slidesData[currentIndex].songTitle;
-            let idx = slidesData.findIndex(s => s && s.songTitle === currentSong && s.verseLabel === label);
-            if (idx === -1) idx = slidesData.findIndex(s => s && s.verseLabel === label);
-            if (idx !== -1 && idx !== currentIndex) { 
-                lastTriggerTime = Date.now(); updateSlide(idx); 
+            const ctx = getSongContext(slidesData, currentIndex);
+            if (!ctx.current) return;
+            let idx = -1;
+            for (let i = ctx.current.start; i <= ctx.current.end; i++) {
+                if (slidesData[i] && slidesData[i].verseLabel === label) { idx = i; break; }
+            }
+            if (idx !== -1 && idx !== currentIndex) {
+                lastJumpAt = Date.now();
+                lastJumpInfo = { index: idx, at: lastJumpAt, segment: 'verse:' + label, scope: 'current' };
+                lastTriggerTime = lastJumpAt;
+                updateSlide(idx);
+                showNotification(`[${label}] 파트 이동`, "success");
             }
         }
 
@@ -1797,14 +2218,37 @@
                 document.getElementById('mic-status').className = "flex items-center font-bold text-danger";
                 btnMicToggle.innerHTML = `🎙️ 음성 인식 시작`;
                 btnMicToggle.className = "bg-accent text-bgDark px-6 py-2.5 rounded-xl font-bold hover:opacity-90 transition text-sm flex items-center gap-2";
+                updateBeatOnlyButton();
+                // v7.7: 음성 없이 박자만으로 넘기는 설정이면 박자 감지는 계속 둡니다.
+                if (beatSettings.beatOnly && beatState.running) {
+                    showNotification('음성인식만 중지했습니다. 박자 자동 넘김은 계속 동작합니다.', 'warning');
+                    return;
+                }
                 stopBeatDetection();
                 return;
             }
             // ⭐ 마이크 스트림을 먼저 확보한 뒤 음성인식을 켜서 두 기능이 같은 마이크를 함께 씁니다.
             await startBeatDetection();
+            updateBeatOnlyButton();
             if (!recognition) { initSTT(); return; }
             try { recognition.start(); } catch (err) {}
         });
+
+        // v7.7: 음성인식 없이 박자 감지만 켜고 끄는 버튼
+        const btnBeatOnly = document.getElementById('btn-beat-only');
+        if (btnBeatOnly) {
+            btnBeatOnly.addEventListener('click', async () => {
+                if (beatState.running) {
+                    stopBeatDetection();
+                    showNotification('박자 감지를 껐습니다.', 'warning');
+                    updateBeatOnlyButton();
+                    return;
+                }
+                const ok = await startBeatDetection();
+                if (ok) showNotification('박자 감지만 켰습니다. 음성인식 없이 설정한 박자로 넘깁니다.', 'success');
+                updateBeatOnlyButton();
+            });
+        }
 
 
         btnProjector.addEventListener('click', () => {
@@ -1820,6 +2264,7 @@
             setupScreen.style.display='flex'; liveScreen.style.display='none'; 
             document.getElementById('btn-edit-back').classList.add('hidden');
             btnMicToggle.classList.add('hidden'); btnProjector.classList.add('hidden');
+            document.getElementById('btn-beat-only').classList.add('hidden');
             btnOpenDrawerLive.classList.add('hidden'); btnOpenDrawerSetup.classList.remove('hidden'); closeLyricsDrawer();
         };
 
@@ -1873,22 +2318,58 @@
         const beatSnapToggleEl = document.getElementById('beat-snap-toggle');
         const beatMaxWaitEl = document.getElementById('beat-max-wait');
         const beatSensitivityEl = document.getElementById('beat-sensitivity');
+        const beatOnlyToggleEl = document.getElementById('beat-only-toggle');
+        const beatPerSlideEl = document.getElementById('beat-per-slide');
 
         if (beatSnapToggleEl) {
             beatSnapToggleEl.addEventListener('change', () => {
                 beatSettings.snapEnabled = !!beatSnapToggleEl.checked;
                 saveBeatSettings();
+                renderBeatCounter();
                 if (!beatSettings.snapEnabled) {
                     cancelPendingAdvance();
                     pauseBeatDetection();
                     setBeatStatus('off', '박자 동기를 껐습니다. 기존 규칙으로 넘깁니다.');
                     showNotification('박자 동기 넘김을 껐습니다. 진행률 78% + 끝가사 1초 규칙으로 넘어갑니다.', 'warning');
-                } else if (isListening) {
+                } else if (isListening || beatSettings.beatOnly) {
                     setBeatStatus('listening', '박자 감지를 다시 시작합니다.');
                     startBeatDetection();
                 } else {
                     setBeatStatus('off', '음성 인식을 시작하면 박자 감지도 함께 켜집니다.');
                 }
+            });
+        }
+
+        if (beatOnlyToggleEl) {
+            beatOnlyToggleEl.addEventListener('change', () => {
+                beatSettings.beatOnly = !!beatOnlyToggleEl.checked;
+                resetBeatAdvanceState(beatAdvanceState);
+                if (beatSettings.beatOnly && !beatSettings.snapEnabled) {
+                    beatSettings.snapEnabled = true;
+                    syncBeatSettingsUI();
+                    showNotification('박자만으로 넘기려면 박자 감지가 필요해 「박자에 맞춰 넘김」도 함께 켰습니다.', 'warning');
+                }
+                saveBeatSettings();
+                renderBeatStatus();
+                renderBeatCounter();
+                if (liveScreen.style.display === 'flex') {
+                    if (beatSettings.beatOnly && !isListening && !beatState.running) startBeatDetection();
+                    else if (!beatSettings.beatOnly && !isListening && beatState.running) stopBeatDetection();
+                }
+                showNotification(beatSettings.beatOnly
+                    ? '음성 없이 박자만으로도 설정한 박자마다 다음 장으로 넘깁니다.'
+                    : '박자만으로 넘기기를 껐습니다. 가사 인식으로만 넘어갑니다.', 'success');
+            });
+        }
+
+        if (beatPerSlideEl) {
+            beatPerSlideEl.addEventListener('change', () => {
+                beatSettings.beatsPerSlide = clampBeatsPerSlide(beatPerSlideEl.value);
+                beatPerSlideEl.value = String(beatSettings.beatsPerSlide);
+                saveBeatSettings();
+                resetBeatAdvanceState(beatAdvanceState);
+                renderBeatCounter();
+                showNotification('슬라이드당 ' + beatSettings.beatsPerSlide + '박마다 넘깁니다.', 'success');
             });
         }
         if (beatMaxWaitEl) {
@@ -1919,11 +2400,25 @@
         window.AIPraiseDebug = {
             beatSettings,
             beatState,
+            beatAdvanceState,
             getBeatInfoNow,
             get currentTempo() { return beatTempo; },
             estimateTempoFromOnsets,
             nextBeatAfter,
-            planBeatSnap
+            planBeatSnap,
+            // v7.7 곡 범위·가사 점프·박자 카운터
+            SONG_NAV,
+            buildSongSegments,
+            getSongContext,
+            getAdvanceTarget,
+            scoreSlideLyric,
+            detectSpeechJump,
+            stepBeatAdvance,
+            resetBeatAdvanceState,
+            clampBeatsPerSlide,
+            isSttLyricsActive,
+            isVoiceStrongNow,
+            get lastJumpInfo() { return lastJumpInfo; }
         };
     </script>
 </body>

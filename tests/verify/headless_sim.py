@@ -6,6 +6,9 @@
 - 실제 음원에서 뽑은 프레임 특징을 가짜 AnalyserNode 로 흘려
   beatAnalysisLoop → 온셋 → 템포 → 잠금 판단 → 스냅 예약 → updateSlide 까지 실행
 
+v7.7 부터 박자만으로 넘기는 카운터(beatOnly)는 이 파일에서 끄고(v7.6 체인만 분리 측정),
+곡 범위·가사 점프·박자 카운터는 nav_eval.py 에서 검증합니다.
+
     python3 headless_sim.py
 """
 import io
@@ -258,6 +261,8 @@ def run_case(path, label, truth, condition_at, condition_len=6.0, snap=True, exp
         });
     }
     __app.beatSettings.snapEnabled = ''' + ('true' if snap else 'false') + ''';
+    // v7.7: 이 스크립트는 v7.6 박자 스냅 체인만 분리 측정한다(박자만으로 넘김은 nav_eval.py 담당).
+    __app.beatSettings.beatOnly = false;
     __app.updateSlide(0);
     __app.liveDisplay = 'flex';
     __app.isListening = true;
