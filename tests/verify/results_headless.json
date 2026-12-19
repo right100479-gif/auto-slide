@@ -84,29 +84,35 @@
         "p90": 90.2
       },
       "snapMarks": 1,
-      "totalMarks": 1,
+      "totalMarks": 2,
       "frames": 594,
       "marks": [
         {
-          "t": 6283,
+          "t": 5100,
           "from": 0,
           "to": 1,
+          "planned": null
+        },
+        {
+          "t": 8233,
+          "from": 1,
+          "to": 2,
           "planned": {
-            "t": 6150,
-            "waitMs": 118
+            "t": 7650,
+            "waitMs": 581
           }
         }
       ],
       "lags": [
-        15.3
+        2.3
       ],
-      "finalIndex": 1,
+      "finalIndex": 2,
       "errors": [],
       "label": "metronome_90bpm",
       "truth_bpm": 90.0,
       "condition_at": 5.0,
       "snap_enabled": true,
-      "commit_lag_ms": 15
+      "commit_lag_ms": 100.0
     },
     {
       "bpm": 120,
@@ -133,30 +139,40 @@
         "p10": 120,
         "p90": 120.1
       },
-      "snapMarks": 1,
-      "totalMarks": 1,
+      "snapMarks": 2,
+      "totalMarks": 2,
       "frames": 594,
       "marks": [
         {
-          "t": 6283,
+          "t": 5283,
           "from": 0,
           "to": 1,
           "planned": {
-            "t": 6150,
-            "waitMs": 127
+            "t": 5100,
+            "waitMs": 173
+          }
+        },
+        {
+          "t": 8283,
+          "from": 1,
+          "to": 2,
+          "planned": {
+            "t": 7800,
+            "waitMs": 467
           }
         }
       ],
       "lags": [
-        6.3
+        10.3,
+        16.3
       ],
-      "finalIndex": 1,
+      "finalIndex": 2,
       "errors": [],
       "label": "loop_120bpm",
       "truth_bpm": 120.0,
       "condition_at": 5.0,
       "snap_enabled": true,
-      "commit_lag_ms": 6
+      "commit_lag_ms": 10
     },
     {
       "bpm": 107.7,
@@ -184,39 +200,45 @@
         "p90": 105.9
       },
       "snapMarks": 2,
-      "totalMarks": 2,
+      "totalMarks": 3,
       "frames": 834,
       "marks": [
         {
-          "t": 7350,
+          "t": 6150,
           "from": 0,
           "to": 1,
-          "planned": {
-            "t": 7200,
-            "waitMs": 149
-          }
+          "planned": null
         },
         {
-          "t": 11333,
+          "t": 9067,
           "from": 1,
           "to": 2,
           "planned": {
-            "t": 10967,
-            "waitMs": 353
+            "t": 8700,
+            "waitMs": 363
+          }
+        },
+        {
+          "t": 11833,
+          "from": 2,
+          "to": 3,
+          "planned": {
+            "t": 11717,
+            "waitMs": 115
           }
         }
       ],
       "lags": [
-        1,
-        13.7
+        3.7,
+        1.7
       ],
-      "finalIndex": 2,
+      "finalIndex": 3,
       "errors": [],
       "label": "drift_100to112",
       "truth_bpm": null,
       "condition_at": 6.0,
       "snap_enabled": true,
-      "commit_lag_ms": 1
+      "commit_lag_ms": 150.0
     },
     {
       "bpm": 96.8,
@@ -243,31 +265,50 @@
         "p10": 96.4,
         "p90": 97.1
       },
-      "snapMarks": 0,
-      "totalMarks": 2,
+      "snapMarks": 3,
+      "totalMarks": 3,
       "frames": 714,
       "marks": [
         {
-          "t": 5700,
+          "t": 5283,
           "from": 0,
           "to": 1,
-          "planned": null
+          "planned": {
+            "t": 4667,
+            "waitMs": 604
+          }
         },
         {
-          "t": 9300,
+          "t": 7867,
           "from": 1,
           "to": 2,
-          "planned": null
+          "planned": {
+            "t": 7800,
+            "waitMs": 52
+          }
+        },
+        {
+          "t": 10967,
+          "from": 2,
+          "to": 3,
+          "planned": {
+            "t": 10517,
+            "waitMs": 443
+          }
         }
       ],
-      "lags": [],
-      "finalIndex": 2,
+      "lags": [
+        12.7,
+        14.7,
+        7
+      ],
+      "finalIndex": 3,
       "errors": [],
       "label": "music_quiet_music",
       "truth_bpm": 96.0,
       "condition_at": 4.6,
       "snap_enabled": true,
-      "commit_lag_ms": 1100.0
+      "commit_lag_ms": 12
     },
     {
       "bpm": 98.3,
@@ -295,134 +336,35 @@
         "p90": 98.4
       },
       "snapMarks": 1,
-      "totalMarks": 1,
+      "totalMarks": 2,
       "frames": 474,
       "marks": [
         {
-          "t": 4550,
+          "t": 3167,
           "from": 0,
           "to": 1,
+          "planned": null
+        },
+        {
+          "t": 5767,
+          "from": 1,
+          "to": 2,
           "planned": {
-            "t": 4217,
-            "waitMs": 323
+            "t": 5700,
+            "waitMs": 62
           }
         }
       ],
       "lags": [
-        10.3
+        4.7
       ],
-      "finalIndex": 1,
+      "finalIndex": 2,
       "errors": [],
       "label": "noise_only",
       "truth_bpm": null,
       "condition_at": 3.0,
       "snap_enabled": true,
-      "commit_lag_ms": 10
-    },
-    {
-      "bpm": 135.6,
-      "tempo": {
-        "bpm": 135.6,
-        "confidence": 0.27,
-        "contrast": 1.89,
-        "period": 0.443,
-        "phase": 218.557
-      },
-      "status": "listening",
-      "recentBpms": [
-        136.8,
-        136.6,
-        136.4,
-        135.6,
-        135.6
-      ],
-      "lockedRatio": 0.52,
-      "bpmStats": {
-        "n": 825,
-        "median": 137.7,
-        "std": 2.45,
-        "p10": 136.5,
-        "p90": 139.5
-      },
-      "snapMarks": 2,
-      "totalMarks": 3,
-      "frames": 13168,
-      "marks": [
-        {
-          "t": 31200,
-          "from": 0,
-          "to": 1,
-          "planned": null
-        },
-        {
-          "t": 35150,
-          "from": 1,
-          "to": 2,
-          "planned": {
-            "t": 34800,
-            "waitMs": 344
-          }
-        },
-        {
-          "t": 39083,
-          "from": 2,
-          "to": 3,
-          "planned": {
-            "t": 38850,
-            "waitMs": 230
-          }
-        }
-      ],
-      "lags": [
-        6,
-        3.3
-      ],
-      "finalIndex": 3,
-      "errors": [],
-      "label": "real_song",
-      "truth_bpm": null,
-      "condition_at": 30.0,
-      "snap_enabled": true,
-      "commit_lag_ms": 1200.0
-    },
-    {
-      "bpm": 0,
-      "tempo": null,
-      "status": "off",
-      "recentBpms": [],
-      "lockedRatio": 0,
-      "bpmStats": null,
-      "snapMarks": 0,
-      "totalMarks": 3,
-      "frames": 0,
-      "marks": [
-        {
-          "t": 31200,
-          "from": 0,
-          "to": 1,
-          "planned": null
-        },
-        {
-          "t": 34800,
-          "from": 1,
-          "to": 2,
-          "planned": null
-        },
-        {
-          "t": 38400,
-          "from": 2,
-          "to": 3,
-          "planned": null
-        }
-      ],
-      "lags": [],
-      "finalIndex": 3,
-      "errors": [],
-      "label": "real_song_snap_off",
-      "truth_bpm": null,
-      "condition_at": 30.0,
-      "snap_enabled": false,
-      "commit_lag_ms": 1200.0
+      "commit_lag_ms": 167.0
     }
   ]
 }

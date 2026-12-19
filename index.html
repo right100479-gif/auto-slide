@@ -115,7 +115,7 @@
                         <span class="text-sm font-bold text-gray-200">음성 없이 박자만으로 자동 넘김</span>
                         <span class="text-[11px] text-gray-500">마이크에 가사가 안 들려도 정한 박자마다 다음 장으로 넘깁니다.</span>
                     </label>
-                    <p class="text-[11px] text-gray-500 leading-relaxed">동작 방식: 끝가사가 확인되면 다음 박자에 맞춰 넘기고(박자 스냅), 음성인식이 꺼져 있거나 가사를 알아듣지 못하면 위에서 정한 박자 수마다 다음 장으로 넘깁니다. 가사가 인식되고 있으면 가사를 우선하고 박자 카운터를 0으로 되돌립니다. 박자를 잡지 못하는 구간(설교·기도·무반주)에서는 멈춥니다. 음성인식과 같은 마이크를 함께 쓰며, 마이크 분석이 안 되면 이 기능만 꺼집니다.</p>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">동작 방식: 가사가 1조각이라도 인식되면 그 슬라이드는 70% 이상 인식되기 전까지 박자만으로 넘기지 않습니다. 70% 이상이 되면 리듬(박자 그리드)을 기억한 채 끝가사를 기다렸다가, 끝가사가 확인되는 순간 다음 박자에 맞춰 넘깁니다(박자 스냅). 음성인식이 꺼져 있거나 순수 반주 구간처럼 가사가 전혀 인식되지 않으면 위에서 정한 박자 수마다 다음 장으로 넘깁니다. 박자를 잡지 못하는 구간(설교·기도·무반주)에서는 멈춥니다. 음성인식과 같은 마이크를 함께 쓰며, 마이크 분석이 안 되면 이 기능만 꺼집니다.</p>
                 </div>
             </div>
 
@@ -827,6 +827,10 @@
             MIN_SEGMENT_CHARS: 4,
             ENERGY_SPIKE_RATIO: 1.9,      // 최근 평균 대비 이만큼 크게 들리면 '강하게 부름'
             ENERGY_SPIKE_MIN_RMS: 0.005,
+            FIRST_LYRIC_MATCH_MIN: 0.80,  // v7.8: 다른 슬라이드의 '첫 가사'가 이만큼 맞으면 강세와 무관하게 점프
+            FIRST_LYRIC_MIN_CHARS: 5,     // 첫 가사 점프에 필요한 최소 발화 길이(정규화 글자)
+            LYRIC_ACTIVITY_HOLD_MS: 8000, // 가사 매칭 전이라도 최근 이 시간 안에 음성 인식이 있으면 '부르는 중'으로 봄
+            BEAT_MEMORY_TTL_MS: 6000,     // 박자 잠금이 잠깐 풀려도 기억한 리듬 그리드를 쓰는 시간
             BEAT_COUNTS: [4, 8, 12, 16, 24, 32],
             DEFAULT_BEATS_PER_SLIDE: 8,
             MAX_BEATS_PER_CALL: 1,   // 한 프레임에 두 박을 세면 간격이 한 박 짧아지므로 1박만
@@ -926,8 +930,36 @@
             return { score: best, segment: bestSegment };
         }
 
-        // 인도자가 강하게 말한 가사를 현재 곡(앞쪽)과 바로 다음 곡에서 찾아 이동할 슬라이드를 고릅니다.
-        // 뒤로 돌아가는 점프는 하지 않습니다(같은 후렴이 여러 번 나와도 지나온 장으로 튀지 않게).
+        // 슬라이드의 첫 가사(첫 줄)를 정규화해 돌려줍니다.
+        function getSlideFirstLyric(lyricText) {
+            const lines = String(lyricText || '').split(/\n+/).map(part => normalizeKoreanText(part)).filter(Boolean);
+            if (lines.length) return lines[0];
+            return normalizeKoreanText(lyricText);
+        }
+
+        // 들린 말이 슬라이드의 '첫 가사'와 얼마나 맞는지(0~1)를 봅니다.
+        // 첫 가사가 또렷하게 들리면(강한 발성·에너지 급상승이 아니어도) 그 슬라이드로 점프할 수 있게 합니다.
+        function scoreSlideFirstLyric(speech, lyricText) {
+            const first = getSlideFirstLyric(lyricText);
+            if (first.length < SONG_NAV.MIN_SEGMENT_CHARS) return { score: 0, segment: '' };
+            return { score: scoreLyricSegment(speech, first), segment: first };
+        }
+
+        // 같은 점수(후렴이 여러 장에 똑같이 적힌 경우 등)일 때의 우선순위:
+        // ① 가사 일치가 높을수록 ② 지금 장에서 가까울수록 ③ 같은 거리면 앞쪽 ④ 인덱스 작은 쪽.
+        function isBetterJumpCandidate(a, b) {
+            if (!b) return true;
+            if (a.score > b.score + 1e-9) return true;
+            if (a.score < b.score - 1e-9) return false;
+            if (a.distance !== b.distance) return a.distance < b.distance;
+            if (a.forward !== b.forward) return !!a.forward;
+            return a.index < b.index;
+        }
+
+        // 인도자가 부른 가사를 현재 곡(앞·뒤 모든 장)과 바로 다음 곡에서 찾아 이동할 슬라이드를 고릅니다.
+        // v7.8: ① 후렴 반복처럼 지나온 장(뒤쪽)으로도 이동합니다(예전에는 앞으로만 가서 후렴 반복 점프가 막혔음).
+        //       ② 다른 슬라이드의 첫 가사가 또렷하게 들리면 강한 발성(에너지 급상승)이 아니어도 점프합니다.
+        //       ③ 같은 가사가 여러 장에 있으면 가장 가까운 장(같은 거리면 앞쪽)을 고릅니다.
         function detectSpeechJump(params) {
             params = params || {};
             const slides = params.slides || [];
@@ -940,43 +972,62 @@
             if (last && Number.isFinite(last.at) && (now - last.at) < SONG_NAV.JUMP_COOLDOWN_MS) return null;
 
             const strong = !!params.strong;
-            const minScore = strong ? SONG_NAV.STRONG_MATCH_MIN : SONG_NAV.VERY_STRONG_MATCH_MIN;
-            const minChars = strong ? SONG_NAV.MIN_SPEECH_CHARS : SONG_NAV.VERY_STRONG_MIN_CHARS;
-            if (speech.length < minChars) return null;
+            const selfText = slides[index].rawText || '';
+            const selfScore = scoreSlideLyric(speech, selfText).score;
+            const selfFirstScore = scoreSlideFirstLyric(speech, selfText).score;
+            const required = Math.max(strong ? SONG_NAV.STRONG_MATCH_MIN : SONG_NAV.VERY_STRONG_MATCH_MIN,
+                selfScore + SONG_NAV.SELF_MARGIN);
+            const firstRequired = Math.max(SONG_NAV.FIRST_LYRIC_MATCH_MIN, selfFirstScore + SONG_NAV.SELF_MARGIN);
 
-            const selfScore = scoreSlideLyric(speech, slides[index].rawText || '').score;
-            const required = Math.max(minScore, selfScore + SONG_NAV.SELF_MARGIN);
+            const acceptable = function (candidate) {
+                if (!candidate) return false;
+                const firstMatch = candidate.firstScore >= firstRequired
+                    && speech.length >= SONG_NAV.FIRST_LYRIC_MIN_CHARS
+                    && String(candidate.firstSegment || '').length >= SONG_NAV.MIN_SEGMENT_CHARS;
+                const strongMatch = strong && candidate.score >= required;
+                const exactMatch = candidate.score >= required
+                    && speech.length >= SONG_NAV.VERY_STRONG_MIN_CHARS
+                    && String(candidate.segment || '').length >= SONG_NAV.VERY_STRONG_MIN_CHARS;
+                if (!(firstMatch || strongMatch || exactMatch)) return false;
+                if (last && last.index === candidate.index && last.segment === candidate.segment
+                    && (now - last.at) < SONG_NAV.REPEAT_GUARD_MS) return false;
+                return true;
+            };
 
             const ctx = getSongContext(slides, index);
             const scan = function (from, to, scope) {
                 let best = null;
                 for (let i = from; i <= to; i++) {
                     if (i === index || !slides[i]) continue;
-                    const result = scoreSlideLyric(speech, slides[i].rawText || '');
-                    if (!best || result.score > best.score) {
-                        best = { index: i, score: result.score, segment: result.segment, scope: scope };
-                    }
+                    const text = slides[i].rawText || '';
+                    const general = scoreSlideLyric(speech, text);
+                    const first = scoreSlideFirstLyric(speech, text);
+                    const candidate = {
+                        index: i,
+                        score: Math.max(general.score, first.score),
+                        segment: (first.score >= general.score && first.segment) ? first.segment : general.segment,
+                        firstScore: first.score,
+                        firstSegment: first.segment,
+                        scope: scope,
+                        distance: Math.abs(i - index),
+                        forward: i > index
+                    };
+                    if (!acceptable(candidate)) continue;
+                    if (isBetterJumpCandidate(candidate, best)) best = candidate;
                 }
                 return best;
             };
 
-            const currentBest = ctx.current ? scan(index + 1, ctx.current.end, 'current') : null;
+            // v7.8: 현재 곡은 앞쪽(index+1~끝)뿐 아니라 뒤쪽(처음~index-1)도 모두 살펴봅니다.
+            const currentBest = ctx.current ? scan(ctx.current.start, ctx.current.end, 'current') : null;
             const nextBest = ctx.next ? scan(ctx.next.start, ctx.next.end, 'next') : null;
 
-            const acceptable = function (candidate) {
-                if (!candidate || candidate.score < required) return false;
-                if (!strong && String(candidate.segment || '').length < SONG_NAV.VERY_STRONG_MIN_CHARS) return false;
-                if (last && last.index === candidate.index && last.segment === candidate.segment
-                    && (now - last.at) < SONG_NAV.REPEAT_GUARD_MS) return false;
-                return true;
-            };
-
-            if (acceptable(currentBest)) return currentBest;
-            if (acceptable(nextBest) && nextBest.score >= required + SONG_NAV.NEXT_SONG_MARGIN
-                && (!currentBest || nextBest.score >= currentBest.score + SONG_NAV.NEXT_SONG_MARGIN)) {
+            if (nextBest && (!currentBest || (nextBest.score >= required + SONG_NAV.NEXT_SONG_MARGIN
+                && nextBest.score >= currentBest.score + SONG_NAV.NEXT_SONG_MARGIN))) {
                 return nextBest;
             }
-            return null;
+            if (currentBest) return currentBest;
+            return nextBest || null;
         }
 
         function createBeatAdvanceState() {
@@ -1098,8 +1149,8 @@
         let endingBuffer = "";   // 마지막 단어 감지
 
         // ⭐ v7.6 자동넘김 안정화 설정값
-        const AUTO_ADVANCE_PROGRESS_THRESHOLD = 78; // 현장 STT 누락을 고려해 78% 이상이면 끝가사 확인을 허용
-        const ENDING_HOLD_MS = 1000;                // 마지막 가사가 1초 이상 유지될 때만 다음 장 이동
+        const AUTO_ADVANCE_PROGRESS_THRESHOLD = 70; // v7.8: 가사 70% 이상 인식 전에는 어떤 자동 넘김도 금지 / 70% 이상부터 끝가사 확인
+        const ENDING_HOLD_MS = 0;                   // v7.8: 끝가사가 인식되는 즉시 '끝가사 직후 다음 박자'로 스냅(예전 1초 대기는 다음 박자를 놓침)
         const AUTO_ADVANCE_COOLDOWN_MS = 2500;      // 연속 스킵 방지
         const JUMP_BUFFER_LENGTH = 30;              // 절/후렴 점프 감지용 버퍼
         const ENDING_BUFFER_LENGTH = 40;            // 마지막 가사 감지용 버퍼
@@ -1117,6 +1168,9 @@
         // v7.7: 박자 카운터·강한 발성 감지 상태
         const beatAdvanceState = createBeatAdvanceState();
         let beatFastRms = 0, beatSlowRms = 0, beatStartSec = -999, beatLastStrongSec = -999, lastBeatAdvanceAt = 0;
+        // v7.8: 박자 잠금이 유지된 마지막 리듬 그리드(비트 그리드/템포)를 기억해 둡니다.
+        // 70% 이상 인식 후 끝가사를 기다리는 동안 박자 잠금이 잠깐 흔들려도 '끝가사 직후 다음 박자'에 맞춰 넘기기 위함입니다.
+        let beatMemory = null;
 
         let beatCtx = null, beatStream = null, beatAnalyser = null, beatSourceNode = null;
         let beatTimeBuf = null, beatFreqBuf = null, beatPrevFreq = null;
@@ -1822,6 +1876,9 @@
             progressBuffer = "";
             jumpBuffer = "";
             endingBuffer = "";
+            // v7.8: lastSpeechResultTime 은 일부러 지우지 않습니다 — 방금까지 가사를 인식하고 있었다면
+            // 새 슬라이드에서도 잠깐(LYRIC_ACTIVITY_HOLD_MS) '부르는 중'으로 봐 박자 카운터가 곧바로 세지 않게 하고,
+            // 오래 조용했다면(순수 반주 구간) 값이 오래돼 있어 곧바로 박자 카운터가 동작합니다.
             if (slidesData[currentIndex]) slidesData[currentIndex].endingHoldStart = 0;
 
             if (projectorWindow && !projectorWindow.closed) {
@@ -1952,6 +2009,13 @@
                 text = '박자 자동 넘김 꺼짐';
             } else if (!beatState.running) {
                 text = '마이크 대기';
+            } else if (isSttLyricsActive()) {
+                // v7.8: 가사 인식 중에는 박자 카운터가 멈춰 있습니다. (70% 전: 박자 대기 / 70% 후: 끝가사 대기)
+                const p = Math.max(0, Math.min(100, Math.round(currentProgress)));
+                pct = p;
+                text = (p >= AUTO_ADVANCE_PROGRESS_THRESHOLD)
+                    ? '가사 ' + p + '% · 끝가사 기다리는 중'
+                    : '가사 인식 중 ' + p + '% · 박자 대기';
             } else if (!locked) {
                 text = '박자 대기 · ' + total + '박 설정';
             } else {
@@ -1984,13 +2048,17 @@
         }
 
         // 음성인식이 지금 슬라이드 가사를 실제로 듣고 있는지.
-        // 그럴 때는 가사 규칙이 넘김을 맡고, 박자 카운터는 목표 박자에 닿아도 기다립니다.
+        // v7.8: 원인 수정 — 예전에는 진행률 15~38%(또는 39% 미만에서 2.5초, 5초 이상 결과가 없으면)에
+        // 박자 카운터가 풀려 70%도 못 채운 슬라이드를 먼저 넘겨 버렸습니다.
+        // 이제는 이 슬라이드 가사가 1조각이라도 인식되었거나(진행률 > 0) 최근에 음성 인식이 들어왔으면
+        // '가사를 부르는 중'으로 보고, 70% 이상이 되기 전에는 박자 카운터로 절대 넘기지 않습니다.
+        // 70% 이상이면 끝가사가 확인될 때까지 박자 카운터를 계속 멈춰 둡니다(끝가사 → 다음 박자 스냅).
         function isSttLyricsActive() {
             if (!isListening) return false;
+            if (currentProgress >= AUTO_ADVANCE_PROGRESS_THRESHOLD) return true;
+            if (currentProgress > 0) return true;
             const since = Date.now() - lastSpeechResultTime;
-            if (since > 5000) return false;   // 5초 넘게 인식 결과가 없으면 '가사가 안 들리는' 것으로 봅니다
-            if (currentProgress >= AUTO_ADVANCE_PROGRESS_THRESHOLD * 0.5) return true;
-            return since < 2500 && currentProgress >= 15;
+            return lastSpeechResultTime > 0 && since >= 0 && since <= SONG_NAV.LYRIC_ACTIVITY_HOLD_MS;
         }
 
         // 인도자가 강하게 부르는 순간인지(마이크 에너지가 최근 평균보다 크게 올라갔는지)
@@ -2060,6 +2128,7 @@
                 beatFastRms = 0; beatSlowRms = 0;
                 beatStartSec = beatCtx ? beatCtx.currentTime : 0;
                 beatLastStrongSec = -999; beatState.voiceStrong = false;
+                beatMemory = null;
                 resetBeatAdvanceState(beatAdvanceState);
                 beatState.running = true; beatState.audible = false;
                 beatState.bpm = 0; beatState.confidence = 0;
@@ -2090,6 +2159,7 @@
             beatState.voiceStrong = false;
             beatState.status = 'off';
             beatState.confidence = 0;
+            beatMemory = null;
             resetBeatAdvanceState(beatAdvanceState);
             if (beatRafHandle) { cancelAnimationFrame(beatRafHandle); beatRafHandle = null; }
             renderBeatStatus();
@@ -2100,6 +2170,7 @@
             cancelPendingAdvance();
             pauseBeatDetection();
             beatTempo = null;
+            beatMemory = null;
             beatState.bpm = 0;
             if (beatSourceNode) { try { beatSourceNode.disconnect(); } catch (err) {} beatSourceNode = null; }
             if (beatStream) { beatStream.getTracks().forEach(track => { try { track.stop(); } catch (err) {} }); beatStream = null; }
@@ -2183,17 +2254,28 @@
 
             beatState.confidence = (beatTempo && beatState.audible) ? beatTempo.confidence : 0;
             const lockedNow = isBeatLocked();
+            if (lockedNow && beatTempo) {
+                // v7.8: 잠금이 유지되는 동안의 리듬(비트 그리드/템포)을 기억합니다.
+                beatMemory = { period: beatTempo.period, phase: beatTempo.phase, bpm: beatTempo.bpm,
+                               confidence: beatTempo.confidence, atMs: Date.now() };
+            }
 
-            // v7.7: 음성 없이 박자만으로 넘기는 카운터
-            const beatStep = stepBeatAdvance(beatAdvanceState, {
-                enabled: !!beatSettings.snapEnabled && !!beatSettings.beatOnly,
-                locked: lockedNow,
-                tempo: beatTempo,
-                nowSec: nowSec,
-                beatsPerSlide: beatSettings.beatsPerSlide,
-                allowAdvance: !isSttLyricsActive()
-            });
-            if (beatStep.advance) advanceByBeatCount();
+            // v7.8: 가사 인식 중에는 박자 카운터를 아예 0으로 멈춰 둡니다.
+            //  - 70% 미만: 박자 때문에 먼저 넘어가지 않음(음성 인식이 부분적으로라도 들어오면 카운터 정지)
+            //  - 70% 이상: 끝가사가 확인될 때까지 기다렸다가 '끝가사 + 기억한 박자' 스냅으로만 넘김
+            if (isSttLyricsActive()) {
+                resetBeatAdvanceState(beatAdvanceState);
+            } else {
+                const beatStep = stepBeatAdvance(beatAdvanceState, {
+                    enabled: !!beatSettings.snapEnabled && !!beatSettings.beatOnly,
+                    locked: lockedNow,
+                    tempo: beatTempo,
+                    nowSec: nowSec,
+                    beatsPerSlide: beatSettings.beatsPerSlide,
+                    allowAdvance: true
+                });
+                if (beatStep.advance) advanceByBeatCount();
+            }
 
             beatState.status = lockedNow ? 'locked' : 'listening';
 
@@ -2228,20 +2310,44 @@
             return isTempoStable();
         }
 
-        // 스냅에 쓸 수 있는 박자 정보만 골라 돌려줍니다(조용하거나 흔들리면 null → 즉시 전환).
-        function getBeatInfoNow() {
-            if (!isBeatLocked()) return null;
-            const nowSec = beatCtx.currentTime;
-            const nextBeat = nextBeatAfter(beatTempo, nowSec);
-            if (!Number.isFinite(nextBeat)) return null;
-            return {
-                bpm: beatTempo.bpm,
-                confidence: beatTempo.confidence,
-                nextBeatMs: Date.now() + (nextBeat - nowSec) * 1000
-            };
+        // 스냅에 쓸 수 있는 박자 정보를 돌려줍니다.
+        // v7.8: 지금 박자 잠금이 살아 있으면 현재 그리드를, 잠깐 풀렸으면 '기억해 둔 리듬'(beatMemory)을 씁니다.
+        // 70% 이상 인식 후 끝가사를 기다리는 동안 박자 잠금이 흔들려도 마지막 박자에 맞춰 넘길 수 있게 합니다.
+        function getBeatInfoNow(options) {
+            options = options || {};
+            const allowMemory = options.allowMemory !== false;
+            const now = Date.now();
+            if (isBeatLocked()) {
+                const nowSec = beatCtx.currentTime;
+                const nextBeat = nextBeatAfter(beatTempo, nowSec);
+                if (Number.isFinite(nextBeat)) {
+                    return {
+                        bpm: beatTempo.bpm,
+                        confidence: beatTempo.confidence,
+                        period: beatTempo.period,
+                        nextBeatMs: now + (nextBeat - nowSec) * 1000,
+                        source: 'live'
+                    };
+                }
+            }
+            if (allowMemory && beatSettings.snapEnabled && beatMemory && beatCtx
+                && (now - beatMemory.atMs) <= SONG_NAV.BEAT_MEMORY_TTL_MS) {
+                const nowSec = beatCtx.currentTime;
+                const nextBeat = nextBeatAfter(beatMemory, nowSec);
+                if (Number.isFinite(nextBeat)) {
+                    return {
+                        bpm: beatMemory.bpm,
+                        confidence: beatMemory.confidence,
+                        period: beatMemory.period,
+                        nextBeatMs: now + (nextBeat - nowSec) * 1000,
+                        source: 'memory'
+                    };
+                }
+            }
+            return null;
         }
 
-        // 진행률·끝가사·유지시간 조건만 판단하고, 실제 전환은 박자에 맞춰 예약합니다.
+        // v7.8: 진행률(70% 이상)·끝가사 조건을 판단하고, 실제 전환은 '끝가사 시점 직후의 다음 박자'에 맞춰 예약합니다.
         function evaluateAutoAdvance() {
             if (!liveScreen || liveScreen.style.display !== 'flex') return;
             if (pendingAdvance) return;
@@ -2270,11 +2376,17 @@
             if (pendingAdvance) return;
             if (currentIndex >= slidesData.length - 1) return;
             const beat = getBeatInfoNow();
+            // v7.8: 끝가사로 넘길 때는 '끝가사 직후의 다음 박자'까지 기다릴 수 있도록 한 박 주기만큼 대기를 허용합니다.
+            // (기본 최대 대기 400ms 보다 박 주기가 길면 그 박을 건너뛰고 박자 없이 바로 넘어가 버렸습니다)
+            let maxWaitMs = beatSettings.maxWaitMs;
+            if (beat && Number.isFinite(beat.period)) {
+                maxWaitMs = Math.max(maxWaitMs, Math.min(1400, Math.round(beat.period * 1000) + 60));
+            }
             const plan = planBeatSnap({
                 enabled: beatSettings.snapEnabled,
                 beat,
                 nowMs: Date.now(),
-                maxWaitMs: beatSettings.maxWaitMs
+                maxWaitMs
             });
             if (plan.snapped) {
                 pendingAdvance = {
@@ -2283,7 +2395,8 @@
                     timerId: setTimeout(() => commitAdvance(reason, true), plan.waitMs)
                 };
                 renderBeatStatus();
-                showNotification(`${reason} → 박자에 맞춰 ${(plan.waitMs / 1000).toFixed(2)}초 뒤 넘김 (${beat ? Math.round(beat.bpm) : '--'} BPM)`, 'success');
+                const beatNote = beat && beat.source === 'memory' ? '기억한 리듬' : (beat ? Math.round(beat.bpm) + ' BPM' : '--');
+                showNotification(`${reason} → 박자에 맞춰 ${(plan.waitMs / 1000).toFixed(2)}초 뒤 넘김 (${beatNote})`, 'success');
             } else {
                 commitAdvance(reason, false);
             }
@@ -2345,7 +2458,8 @@
                     else interim += e.results[i][0].transcript;
                 }
                 
-                lastSpeechResultTime = Date.now();   // v7.7: 박자 넘김이 '가사 인식 중'인지 판단
+                // v7.8: 실제 발화가 들어온 순간에만 시각을 갱신합니다(박자 넘김이 '가사 인식 중'인지 판단).
+                if (normalizeKoreanText((final || '') + (interim || '')).length > 0) lastSpeechResultTime = Date.now();
                 // ⭐ v7.5 오작동 방지 3: STT 결과를 누적하되, 무의미한 말/짧은 추임새는 제외
                 const cleanFinal = normalizeKoreanText(final);
                 if (cleanFinal.length > 0 && !isMeaninglessSpeech(cleanFinal)) {
@@ -2637,6 +2751,7 @@
                 if (beatState.running) {
                     beatDetector = createOnsetDetector({ sensitivity: beatSettings.sensitivity });
                     beatTempo = null;
+                    beatMemory = null;
                     beatState.bpm = 0;
                     beatState.confidence = 0;
                 }
@@ -2669,6 +2784,9 @@
             clampBeatsPerSlide,
             isSttLyricsActive,
             isVoiceStrongNow,
+            getBeatMemory: function () { return beatMemory; },
+            scoreSlideFirstLyric,
+            getSlideFirstLyric,
             get lastJumpInfo() { return lastJumpInfo; }
         };
     </script>

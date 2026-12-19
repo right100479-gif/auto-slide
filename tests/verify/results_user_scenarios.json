@@ -1,0 +1,534 @@
+{
+  "total": 23,
+  "passed": 23,
+  "failed": [],
+  "results": [
+    {
+      "name": "1-1 8박(90BPM) · 가사 30~60%만 불렸을 때 30초 동안 넘어가지 않음 (구간별 진행률)",
+      "ok": true,
+      "detail": {
+        "marks": [],
+        "progress": 47,
+        "threshold": 70,
+        "bpm": 90.1,
+        "lockedRatio": 0.82,
+        "beats": 0,
+        "finalIndex": 0,
+        "counter": "가사 인식 중 47% · 박자 대기",
+        "samples": [
+          {
+            "t": 17,
+            "progress": 0,
+            "beats": 0,
+            "filled": false,
+            "lyric": false
+          },
+          {
+            "t": 5000,
+            "progress": 38,
+            "beats": 0,
+            "filled": false,
+            "lyric": true
+          },
+          {
+            "t": 5017,
+            "progress": 38,
+            "beats": 0,
+            "filled": false,
+            "lyric": true
+          },
+          {
+            "t": 10017,
+            "progress": 38,
+            "beats": 0,
+            "filled": false,
+            "lyric": true
+          },
+          {
+            "t": 15017,
+            "progress": 47,
+            "beats": 0,
+            "filled": false,
+            "lyric": true
+          },
+          {
+            "t": 20000,
+            "progress": 47,
+            "beats": 0,
+            "filled": false,
+            "lyric": true
+          },
+          {
+            "t": 20017,
+            "progress": 47,
+            "beats": 0,
+            "filled": false,
+            "lyric": true
+          },
+          {
+            "t": 25000,
+            "progress": 47,
+            "beats": 0,
+            "filled": false,
+            "lyric": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "1-2 4박(120BPM) · 57% 인식 후 15초 이상 STT가 조용해도 넘어가지 않음 (예전 5초 유예 버그)",
+      "ok": true,
+      "detail": {
+        "marks": [],
+        "progress": 52,
+        "lockedRatio": 0.89,
+        "sinceLastSpeechMs": 24500,
+        "beats": 0,
+        "finalIndex": 0
+      }
+    },
+    {
+      "name": "1-3 70% 미만(끝가사만 먼저 부름 · 진행률 43%) → 끝가사 문구가 있어도 넘어가지 않음",
+      "ok": true,
+      "detail": {
+        "marks": [],
+        "progress": 42,
+        "finalIndex": 0,
+        "lastMatched": true,
+        "threshold": 70
+      }
+    },
+    {
+      "name": "1-4 순수 반주(음성 인식 결과 0 · STT만 켜져 있음) → 박자만으로 정상 넘김",
+      "ok": true,
+      "detail": {
+        "marks": [
+          {
+            "t": 10267,
+            "from": 0,
+            "to": 1
+          },
+          {
+            "t": 15600,
+            "from": 1,
+            "to": 2
+          }
+        ],
+        "intervals_ms": [
+          5333
+        ]
+      }
+    },
+    {
+      "name": "1-5 가사 매칭 전(진행률 0%)이라도 음성 인식이 들어오는 중이면 박자 카운터 정지",
+      "ok": true,
+      "detail": {
+        "marks": [],
+        "progress": 0,
+        "samples": [
+          {
+            "t": 17,
+            "progress": 0,
+            "lyric": false
+          },
+          {
+            "t": 4017,
+            "progress": 0,
+            "lyric": true
+          },
+          {
+            "t": 8000,
+            "progress": 0,
+            "lyric": true
+          },
+          {
+            "t": 8017,
+            "progress": 0,
+            "lyric": true
+          },
+          {
+            "t": 12017,
+            "progress": 0,
+            "lyric": true
+          }
+        ],
+        "lyric": true,
+        "idx": 0
+      }
+    },
+    {
+      "name": "1-6 음성 인식이 완전히 끊기면 유예 후 박자만으로 다시 넘어감 (반주 구간 복귀)",
+      "ok": true,
+      "detail": {
+        "marks": [
+          {
+            "t": 23733,
+            "from": 0,
+            "to": 1
+          },
+          {
+            "t": 25733,
+            "from": 1,
+            "to": 2
+          }
+        ],
+        "idx": 2,
+        "lyric": false
+      }
+    },
+    {
+      "name": "2-1 70% 이상 인식 후 끝가사 전까지(약 19초) 박자가 돌아도 넘어가지 않음 · 박자 잠금 유지",
+      "ok": true,
+      "detail": {
+        "preProgress": [
+          71,
+          71,
+          71,
+          71,
+          71,
+          71,
+          71,
+          71
+        ],
+        "preSamples": [
+          {
+            "t": 3017,
+            "progress": 71,
+            "beats": 0,
+            "locked": false,
+            "marks": 0
+          },
+          {
+            "t": 6000,
+            "progress": 71,
+            "beats": 0,
+            "locked": true,
+            "marks": 0
+          },
+          {
+            "t": 6017,
+            "progress": 71,
+            "beats": 0,
+            "locked": true,
+            "marks": 0
+          },
+          {
+            "t": 9000,
+            "progress": 71,
+            "beats": 0,
+            "locked": true,
+            "marks": 0
+          },
+          {
+            "t": 9017,
+            "progress": 71,
+            "beats": 0,
+            "locked": true,
+            "marks": 0
+          },
+          {
+            "t": 12017,
+            "progress": 71,
+            "beats": 0,
+            "locked": true,
+            "marks": 0
+          },
+          {
+            "t": 15017,
+            "progress": 71,
+            "beats": 0,
+            "locked": true,
+            "marks": 0
+          },
+          {
+            "t": 18017,
+            "progress": 71,
+            "beats": 0,
+            "locked": true,
+            "marks": 0
+          }
+        ],
+        "lockedRatio": 0.79
+      }
+    },
+    {
+      "name": "2-2 끝가사 인식 → 다음 장으로 1회 전환 · 박자 스냅 예약(planned)",
+      "ok": true,
+      "detail": {
+        "marks": [
+          {
+            "t": 20233.333333333376,
+            "from": 0,
+            "to": 1,
+            "planned": {
+              "t": 20016.666666666693,
+              "waitMs": 227
+            }
+          }
+        ],
+        "tEnd": 20000.000000000025,
+        "cap": {
+          "at": 20000.000000000025,
+          "waitMs": 227,
+          "reason": "끝가사 확인",
+          "info": {
+            "bpm": 90.1,
+            "confidence": 0.875,
+            "period": 0.6659870807482686,
+            "nextBeatMs": 20227.136296901946,
+            "source": "live"
+          },
+          "grid": {
+            "period": 0.6659870807482686,
+            "phase": 18.89516213540541,
+            "bpm": 90.1
+          }
+        },
+        "finalIndex": 1
+      }
+    },
+    {
+      "name": "2-3 끝가사 시점 이후 첫 박자에 정확히 커밋 (다음 박자 위상 일치 · 타이머 오차 ≤ 40ms)",
+      "ok": true,
+      "detail": {
+        "align_ms": 0.14,
+        "waitMs": 227,
+        "period_ms": 666,
+        "markAfterEndMs": 233,
+        "commitLagMs": 6.33
+      }
+    },
+    {
+      "name": "2-4 70% 이상 후 박자 잠금이 풀려도 기억한 리듬으로 다음 박자(기억한 위상)에 정확히 넘김",
+      "ok": true,
+      "detail": {
+        "marks": [
+          {
+            "t": 12233.333333333247,
+            "from": 0,
+            "to": 1,
+            "planned": {
+              "t": 12033.333333333254,
+              "waitMs": 211
+            }
+          }
+        ],
+        "lockedAtLoss": false,
+        "memoryAtLoss": {
+          "period": 0.6663846951201823,
+          "phase": 8.929846386453653,
+          "bpm": 90,
+          "confidence": 0.9285714285714286
+        },
+        "cap": {
+          "at": 12016.666666666588,
+          "waitMs": 211,
+          "info": {
+            "bpm": 90.1,
+            "confidence": 0.875,
+            "period": 0.6659231297942132,
+            "nextBeatMs": 12227.511112898665,
+            "source": "memory"
+          },
+          "grid": {
+            "period": 0.6659231297942132,
+            "phase": 11.56158798310445
+          }
+        },
+        "align_ms": 0.16,
+        "commitLagMs": 5.67,
+        "finalIndex": 1
+      }
+    },
+    {
+      "name": "3-1 [뒤쪽] 브릿지(3)에서 후렴 첫 가사 → 후렴(2)으로 점프 (강한 발성 없이)",
+      "ok": true,
+      "detail": {
+        "index": 2,
+        "score": 1,
+        "segment": "나의모든발걸음인도하시네",
+        "firstScore": 1,
+        "firstSegment": "나의모든발걸음인도하시네",
+        "scope": "current",
+        "distance": 1,
+        "forward": false
+      }
+    },
+    {
+      "name": "3-2 [앞쪽] 2절(1)에서 후렴 첫 가사 → 후렴(2)으로 점프 (강한 발성 없이)",
+      "ok": true,
+      "detail": {
+        "index": 2,
+        "score": 1,
+        "segment": "나의모든발걸음인도하시네",
+        "firstScore": 1,
+        "firstSegment": "나의모든발걸음인도하시네",
+        "scope": "current",
+        "distance": 1,
+        "forward": true
+      }
+    },
+    {
+      "name": "3-3 [뒤쪽] 브릿지(3)에서 1절 첫 가사 → 1절(0)로 점프",
+      "ok": true,
+      "detail": {
+        "index": 0,
+        "score": 1,
+        "segment": "내모습이대로사랑하시네",
+        "firstScore": 1,
+        "firstSegment": "내모습이대로사랑하시네",
+        "scope": "current",
+        "distance": 3,
+        "forward": false
+      }
+    },
+    {
+      "name": "3-4 첫 가사 일부 생략(STT 1음절 누락)도 후렴(2)으로 점프",
+      "ok": true,
+      "detail": {
+        "index": 2,
+        "score": 0.9090909090909091,
+        "segment": "나의모든발걸음인도하시네",
+        "firstScore": 0.9090909090909091,
+        "firstSegment": "나의모든발걸음인도하시네",
+        "scope": "current",
+        "distance": 1,
+        "forward": false
+      }
+    },
+    {
+      "name": "3-5 지금 장의 가사 반복은 점프하지 않음",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "3-6 첫 가사 일부(약 54%)만 말한 약한 발성은 점프하지 않음",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "3-7 다음 곡 첫 가사(강한 발성 아님) → 다음 곡 후렴(5)으로 점프",
+      "ok": true,
+      "detail": {
+        "index": 5,
+        "score": 1,
+        "segment": "꽃들도구름도바람도넓은바다도",
+        "firstScore": 1,
+        "firstSegment": "꽃들도구름도바람도넓은바다도",
+        "scope": "next",
+        "distance": 2,
+        "forward": true
+      }
+    },
+    {
+      "name": "3-8 잡음·추임새는 점프하지 않음",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "3-9 후렴이 두 장에 있을 때 가장 가까운 후렴 장 선택 (같은 거리면 앞쪽)",
+      "ok": true,
+      "detail": {
+        "fromVerse2": {
+          "index": 3,
+          "score": 1,
+          "segment": "나의모든발걸음인도하시네",
+          "firstScore": 1,
+          "firstSegment": "나의모든발걸음인도하시네",
+          "scope": "current",
+          "distance": 1,
+          "forward": true
+        },
+        "fromBridge": {
+          "index": 3,
+          "score": 1,
+          "segment": "나의모든발걸음인도하시네",
+          "firstScore": 1,
+          "firstSegment": "나의모든발걸음인도하시네",
+          "scope": "current",
+          "distance": 1,
+          "forward": false
+        },
+        "fromVerse1": {
+          "index": 1,
+          "score": 1,
+          "segment": "나의모든발걸음인도하시네",
+          "firstScore": 1,
+          "firstSegment": "나의모든발걸음인도하시네",
+          "scope": "current",
+          "distance": 1,
+          "forward": true
+        }
+      }
+    },
+    {
+      "name": "3-10 실제 음성 경로: 뒤쪽 후렴 반복 → 2번 장으로 점프 + onSlideChange(2) 호출",
+      "ok": true,
+      "detail": {
+        "backIndex": 2,
+        "backV8": [
+          2
+        ],
+        "backProgress": 0,
+        "fwdIndex": 2,
+        "fwdV8": [
+          2
+        ],
+        "backVerseIndex": 0,
+        "backVerseV8": [
+          0
+        ]
+      }
+    },
+    {
+      "name": "3-11 실제 음성 경로: 앞쪽 후렴 → 2번 장으로 점프 + onSlideChange(2) 호출",
+      "ok": true,
+      "detail": {
+        "backIndex": 2,
+        "backV8": [
+          2
+        ],
+        "backProgress": 0,
+        "fwdIndex": 2,
+        "fwdV8": [
+          2
+        ],
+        "backVerseIndex": 0,
+        "backVerseV8": [
+          0
+        ]
+      }
+    },
+    {
+      "name": "3-12 실제 음성 경로: 뒤쪽 1절 첫 가사 → 0번 장으로 점프 + onSlideChange(0) 호출",
+      "ok": true,
+      "detail": {
+        "backIndex": 2,
+        "backV8": [
+          2
+        ],
+        "backProgress": 0,
+        "fwdIndex": 2,
+        "fwdV8": [
+          2
+        ],
+        "backVerseIndex": 0,
+        "backVerseV8": [
+          0
+        ]
+      }
+    },
+    {
+      "name": "3-13 점프 후 진행률·버퍼·박자 카운터 초기화",
+      "ok": true,
+      "detail": {
+        "progress": 0,
+        "progressBuffer": "",
+        "jumpBuffer": "",
+        "endingBuffer": "",
+        "beats": 0,
+        "ready": false
+      }
+    }
+  ]
+}

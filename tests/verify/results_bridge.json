@@ -58,10 +58,10 @@
       "name": "2-3 /status — 작업 파일 경로/수정시각/존재",
       "ok": true,
       "detail": {
-        "path": "/tmp/studio-bridge-test-vhb9bo0q/wps-workspace.json",
+        "path": "/tmp/studio-bridge-test-77j507ji/wps-workspace.json",
         "exists": true,
         "size": 3818,
-        "mtime": "2026-12-19T14:43:50+09:00"
+        "mtime": "2026-12-19T19:29:19+09:00"
       }
     },
     {
@@ -327,7 +327,7 @@
         "connected": true,
         "host": "127.0.0.1",
         "port": 47616,
-        "connectedAt": "2026-12-19T14:43:50+09:00",
+        "connectedAt": "2026-12-19T19:29:19+09:00",
         "lastCommandAt": null,
         "lastCommand": null,
         "lastError": null
@@ -445,7 +445,7 @@
         "recv": {
           "cmd": "goto",
           "index": 2,
-          "token": "f9cc7e3ab108593de160736ef4becffd"
+          "token": "62b453b48c2c5f25a8c5ef0846fc263f"
         }
       }
     },
@@ -468,8 +468,8 @@
         "connected": false,
         "host": "127.0.0.1",
         "port": 47616,
-        "connectedAt": "2026-12-19T14:43:50+09:00",
-        "lastCommandAt": "2026-12-19T14:43:50+09:00",
+        "connectedAt": "2026-12-19T19:29:19+09:00",
+        "lastCommandAt": "2026-12-19T19:29:19+09:00",
         "lastCommand": {
           "action": "goto",
           "index": 2
