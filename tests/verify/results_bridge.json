@@ -1,0 +1,614 @@
+{
+  "total": 45,
+  "passed": 45,
+  "failed": [],
+  "elapsedSec": 0.7,
+  "results": [
+    {
+      "name": "1-1 OPTIONS preflight 204 + CORS/PNA 헤더",
+      "ok": true,
+      "detail": {
+        "status": 204,
+        "headers": {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Accept, X-Requested-With, X-Remote-Token",
+          "Access-Control-Allow-Private-Network": "true",
+          "Access-Control-Max-Age": "600"
+        }
+      }
+    },
+    {
+      "name": "1-2 OPTIONS preflight(Origin 없음)도 같은 헤더",
+      "ok": true,
+      "detail": {
+        "status": 204
+      }
+    },
+    {
+      "name": "2-1 /status 응답에 CORS/PNA 헤더",
+      "ok": true,
+      "detail": {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Accept, X-Requested-With, X-Remote-Token",
+        "Access-Control-Allow-Private-Network": "true",
+        "Access-Control-Max-Age": "600"
+      }
+    },
+    {
+      "name": "2-2 /status — 브리지 · THE STUDIO 실행/API 확인",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "studio": {
+          "running": true,
+          "port": 47615,
+          "url": "http://127.0.0.1:47615",
+          "api": true,
+          "apiStatus": 200,
+          "exists": true,
+          "remoteEnabled": true,
+          "remoteRunning": true,
+          "remotePort": 47616
+        }
+      }
+    },
+    {
+      "name": "2-3 /status — 작업 파일 경로/수정시각/존재",
+      "ok": true,
+      "detail": {
+        "path": "/tmp/studio-bridge-test-vhb9bo0q/wps-workspace.json",
+        "exists": true,
+        "size": 3818,
+        "mtime": "2026-12-19T14:43:50+09:00"
+      }
+    },
+    {
+      "name": "2-4 /status — 리모컨 초기 상태 미연결 · PIN 비노출",
+      "ok": true,
+      "detail": {
+        "connected": false,
+        "host": null,
+        "port": null,
+        "connectedAt": null,
+        "lastCommandAt": null,
+        "lastCommand": null,
+        "lastError": null
+      }
+    },
+    {
+      "name": "3-1 /workspace 응답에 CORS/PNA 헤더",
+      "ok": true,
+      "detail": {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Accept, X-Requested-With, X-Remote-Token",
+        "Access-Control-Allow-Private-Network": "true",
+        "Access-Control-Max-Age": "600"
+      }
+    },
+    {
+      "name": "3-2 /workspace — API 소스 · 선택된 예배",
+      "ok": true,
+      "detail": {
+        "source": "api",
+        "service": {
+          "id": "svc-sunday",
+          "name": "주일예배",
+          "orderCount": 6,
+          "itemCount": 3
+        },
+        "services": [
+          {
+            "id": "svc-sunday",
+            "name": "주일예배"
+          },
+          {
+            "id": "svc-wed",
+            "name": "수요예배"
+          }
+        ]
+      }
+    },
+    {
+      "name": "3-3 /workspace — 곡 3개(빈 순서 제외)와 곡 이름/순서",
+      "ok": true,
+      "detail": [
+        {
+          "orderId": "ord-1",
+          "title": "주 품에 품으소서",
+          "orderTitle": "입례 찬송 · 주 품에 품으소서",
+          "startIndex": 0,
+          "slideCount": 4,
+          "slideIndexes": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "orderId": "ord-2",
+          "title": "사도신경",
+          "orderTitle": "신앙고백 (사도신경)",
+          "startIndex": 4,
+          "slideCount": 1,
+          "slideIndexes": [
+            4
+          ]
+        },
+        {
+          "orderId": "ord-3",
+          "title": "시편 23편",
+          "orderTitle": "말씀 봉독 · 시편 23편",
+          "startIndex": 5,
+          "slideCount": 1,
+          "slideIndexes": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3-4 /workspace — 슬라이드 6장 · 송출 번호 index 0~5 연속",
+      "ok": true,
+      "detail": {
+        "total": 6,
+        "indexes": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "name": "3-5 /workspace — 가사 텍스트 · 절 표시 · 빈 슬라이드 구분",
+      "ok": true,
+      "detail": [
+        {
+          "i": 0,
+          "kind": "empty",
+          "verse": "1장",
+          "song": "주 품에 품으소서",
+          "text": ""
+        },
+        {
+          "i": 1,
+          "kind": "lyric",
+          "verse": "1절",
+          "song": "주 품에 품으소서",
+          "text": "주 품에 품으소서\n능력의 팔로 덮으소"
+        },
+        {
+          "i": 2,
+          "kind": "lyric",
+          "verse": "1절",
+          "song": "주 품에 품으소서",
+          "text": "거친 파도 날 향해 와도\n주와 함께 "
+        },
+        {
+          "i": 3,
+          "kind": "lyric",
+          "verse": "후렴",
+          "song": "주 품에 품으소서",
+          "text": "폭풍 가운데 나의 영혼\n잠잠하게 주를"
+        },
+        {
+          "i": 4,
+          "kind": "lyric",
+          "verse": "신앙고백",
+          "song": "사도신경",
+          "text": "전능하신 아버지 하나님\n천지를 지으신"
+        },
+        {
+          "i": 5,
+          "kind": "bible",
+          "verse": "1",
+          "song": "시편 23편",
+          "text": "1 여호와는 나의 목자시니\n2 내게 "
+        }
+      ]
+    },
+    {
+      "name": "3-6 /workspace — 같은 데이터는 같은 signature",
+      "ok": true,
+      "detail": {
+        "sig": "e54eac1fd240c143"
+      }
+    },
+    {
+      "name": "3-7 /workspace?service= — 다른 예배 선택",
+      "ok": true,
+      "detail": {
+        "service": {
+          "id": "svc-wed",
+          "name": "수요예배",
+          "orderCount": 1,
+          "itemCount": 1
+        },
+        "total": 2
+      }
+    },
+    {
+      "name": "4-1 허용되지 않은 Origin → 403",
+      "ok": true,
+      "detail": {
+        "status": 403,
+        "obj": {
+          "ok": false,
+          "error": "origin_not_allowed",
+          "message": "허용되지 않은 페이지에서 보낸 요청입니다."
+        }
+      }
+    },
+    {
+      "name": "4-2 허용되지 않은 Origin POST → 403",
+      "ok": true,
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "name": "4-3 로컬 페이지 Origin 허용",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "4-4 file:// (Origin: null) 허용",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "5-1 PIN 형식 오류 → 400 invalid_pin",
+      "ok": true,
+      "detail": {
+        "status": 400,
+        "obj": {
+          "ok": false,
+          "connected": false,
+          "error": "invalid_pin",
+          "message": "PIN은 숫자 4자리입니다."
+        }
+      }
+    },
+    {
+      "name": "5-2 같은 PC 밖 host 거부 → 400 host_not_allowed",
+      "ok": true,
+      "detail": {
+        "status": 400,
+        "obj": {
+          "ok": false,
+          "connected": false,
+          "error": "host_not_allowed",
+          "message": "이 브리지는 같은 PC의 THE STUDIO(127.0.0.1)에만 연결합니다."
+        }
+      }
+    },
+    {
+      "name": "5-3 틀린 PIN → 401 wrong_pin",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "obj": {
+          "ok": false,
+          "connected": false,
+          "error": "wrong_pin",
+          "message": "PIN이 일치하지 않습니다.",
+          "port": 47616
+        }
+      }
+    },
+    {
+      "name": "5-4 올바른 PIN → 리모컨 포트 자동 탐색 후 연결",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "obj": {
+          "ok": true,
+          "connected": true,
+          "host": "127.0.0.1",
+          "port": 47616
+        },
+        "remote_port": 47616
+      }
+    },
+    {
+      "name": "5-5 /status — 리모컨 연결됨 · 포트 · 토큰 비노출",
+      "ok": true,
+      "detail": {
+        "connected": true,
+        "host": "127.0.0.1",
+        "port": 47616,
+        "connectedAt": "2026-12-19T14:43:50+09:00",
+        "lastCommandAt": null,
+        "lastCommand": null,
+        "lastError": null
+      }
+    },
+    {
+      "name": "6-1 next → THE STUDIO 리모컨 /api/remote/cmd로 전달",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "obj": {
+          "ok": true,
+          "forwarded": true,
+          "action": "next",
+          "index": null,
+          "app": true,
+          "port": 47616
+        },
+        "recv": [
+          {
+            "cmd": "next",
+            "index": null,
+            "token": "6851d9b09124335914b968811217308f"
+          }
+        ]
+      }
+    },
+    {
+      "name": "6-2 goto index=3 전달",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "obj": {
+          "ok": true,
+          "forwarded": true,
+          "action": "goto",
+          "index": 3,
+          "app": true,
+          "port": 47616
+        },
+        "recv": {
+          "cmd": "goto",
+          "index": 3,
+          "token": "6851d9b09124335914b968811217308f"
+        }
+      }
+    },
+    {
+      "name": "6-3 goto index=0 전달(0이 falsy로 빠지지 않음)",
+      "ok": true,
+      "detail": {
+        "recv": {
+          "cmd": "goto",
+          "index": 0,
+          "token": "6851d9b09124335914b968811217308f"
+        }
+      }
+    },
+    {
+      "name": "6-4 prev/blackout/clear/logo/output 전달",
+      "ok": true,
+      "detail": {
+        "count": 8
+      }
+    },
+    {
+      "name": "6-5 알 수 없는 action → 400 invalid_action",
+      "ok": true,
+      "detail": {
+        "status": 400,
+        "obj": {
+          "ok": false,
+          "error": "invalid_action",
+          "message": "action은 next/prev/goto/blackout/clear/logo/output 중 하나입니다."
+        }
+      }
+    },
+    {
+      "name": "6-6 goto에 index 없음 → 400 invalid_index",
+      "ok": true,
+      "detail": {
+        "status": 400,
+        "obj": {
+          "ok": false,
+          "error": "invalid_index",
+          "message": "goto에는 0 이상의 슬라이드 번호(index)가 필요합니다."
+        }
+      }
+    },
+    {
+      "name": "6-7 goto index<0 → 400 invalid_index",
+      "ok": true,
+      "detail": {
+        "status": 400,
+        "obj": {
+          "ok": false,
+          "error": "invalid_index",
+          "message": "index는 0 이상이어야 합니다."
+        }
+      }
+    },
+    {
+      "name": "7-1 토큰이 바뀌면 저장한 PIN으로 재로그인 후 재시도",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "obj": {
+          "ok": true,
+          "forwarded": true,
+          "action": "goto",
+          "index": 2,
+          "app": true,
+          "port": 47616
+        },
+        "recv": {
+          "cmd": "goto",
+          "index": 2,
+          "token": "f9cc7e3ab108593de160736ef4becffd"
+        }
+      }
+    },
+    {
+      "name": "8-1 다시 로그인 실패 → 409 auth_failed · 연결 해제",
+      "ok": true,
+      "detail": {
+        "status": 409,
+        "obj": {
+          "ok": false,
+          "error": "auth_failed",
+          "message": "리모컨 토큰이 만료되어 다시 로그인하지 못했습니다. PIN을 다시 입력해 주세요."
+        }
+      }
+    },
+    {
+      "name": "8-2 상태가 미연결로 바뀜",
+      "ok": true,
+      "detail": {
+        "connected": false,
+        "host": "127.0.0.1",
+        "port": 47616,
+        "connectedAt": "2026-12-19T14:43:50+09:00",
+        "lastCommandAt": "2026-12-19T14:43:50+09:00",
+        "lastCommand": {
+          "action": "goto",
+          "index": 2
+        },
+        "lastError": "wrong_pin"
+      }
+    },
+    {
+      "name": "8-3 미연결 상태 명령 → 409 not_connected",
+      "ok": true,
+      "detail": {
+        "status": 409,
+        "obj": {
+          "ok": false,
+          "error": "not_connected",
+          "message": "THE STUDIO 리모컨에 먼저 연결(PIN)해 주세요."
+        }
+      }
+    },
+    {
+      "name": "8-4 새 PIN으로 다시 연결",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "obj": {
+          "ok": true,
+          "connected": true,
+          "host": "127.0.0.1",
+          "port": 47616
+        }
+      }
+    },
+    {
+      "name": "8-5 5회 실패 후 → 429 too_many_attempts 안내",
+      "ok": true,
+      "detail": {
+        "status": 429,
+        "obj": {
+          "ok": false,
+          "connected": false,
+          "error": "too_many_attempts",
+          "message": "실패가 5회 이상이라 THE STUDIO가 30초 동안 로그인을 막았습니다. 30초 뒤 다시 시도해 주세요.",
+          "port": 47616
+        }
+      }
+    },
+    {
+      "name": "8-6 잠금 해제 후 재연결",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "9-1 /remote/disconnect → 미연결",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "obj": {
+          "ok": true,
+          "connected": false
+        }
+      }
+    },
+    {
+      "name": "10-1 API 응답 없음 → wps-workspace.json 파일에서 읽기",
+      "ok": true,
+      "detail": {
+        "source": "file",
+        "total": 6
+      }
+    },
+    {
+      "name": "10-2 /status — API 안 됨 · 파일 존재 확인",
+      "ok": true,
+      "detail": {
+        "studio": {
+          "running": true,
+          "port": 47615,
+          "url": "http://127.0.0.1:47615",
+          "api": false,
+          "apiStatus": 500,
+          "exists": true,
+          "remoteEnabled": true,
+          "remoteRunning": true,
+          "remotePort": 47616
+        }
+      }
+    },
+    {
+      "name": "10-3 파일이 바뀌면 슬라이드 7장 · 새 signature",
+      "ok": true,
+      "detail": {
+        "total": 7,
+        "sig": "2dca6091c1fb3adc"
+      }
+    },
+    {
+      "name": "10-4 포트를 직접 지정해 연결",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "obj": {
+          "ok": true,
+          "connected": true,
+          "host": "127.0.0.1",
+          "port": 47616
+        }
+      }
+    },
+    {
+      "name": "11-1 작업 데이터가 없으면 404 · ok:false · 안내용 빈 목록",
+      "ok": true,
+      "detail": {
+        "status": 404,
+        "ok": false,
+        "error": "api_exists_false"
+      }
+    },
+    {
+      "name": "12-1 브리지 실행기 .bat 존재 · Python 확인 안내",
+      "ok": true,
+      "detail": {
+        "path": "/workspace/work/auto-slide/bridge/THE_STUDIO_자동넘김_브리지.bat"
+      }
+    },
+    {
+      "name": "12-2 GitHub Actions 빌드 워크플로 — PyInstaller · Windows · exe 이름",
+      "ok": true,
+      "detail": {
+        "path": "/workspace/work/auto-slide/.github/workflows/build-bridge.yml"
+      }
+    },
+    {
+      "name": "12-3 브리지 README — 실행 순서 · 포트 · PIN · 연동 탭 안내",
+      "ok": true,
+      "detail": {
+        "path": "/workspace/work/auto-slide/bridge/README.md"
+      }
+    }
+  ]
+}

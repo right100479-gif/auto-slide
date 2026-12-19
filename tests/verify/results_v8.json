@@ -1,6 +1,6 @@
 {
-  "total": 56,
-  "passed": 56,
+  "total": 58,
+  "passed": 58,
   "failed": [],
   "results": [
     {
@@ -19,6 +19,7 @@
       "detail": {
         "files": [
           "bible.js",
+          "bridge.js",
           "core.js",
           "media.js",
           "popup.js",
@@ -579,9 +580,14 @@
       "name": "UI-요소 id 전부 존재",
       "ok": true,
       "detail": {
-        "total": 66,
+        "total": 80,
         "missing": []
       }
+    },
+    {
+      "name": "UI-bridge 탭/패널 존재",
+      "ok": true,
+      "detail": {}
     },
     {
       "name": "UI-v8 스크립트 연결 순서",
@@ -594,7 +600,8 @@
           "js/v8/bible.js",
           "js/v8/render.js",
           "js/v8/windows.js",
-          "js/v8/ui.js"
+          "js/v8/ui.js",
+          "js/v8/bridge.js"
         ]
       }
     },
@@ -619,6 +626,11 @@
       "detail": {
         "bad": []
       }
+    },
+    {
+      "name": "연동-bridge.js 는 로컬 브리지 API 만 호출",
+      "ok": true,
+      "detail": {}
     }
   ]
 }

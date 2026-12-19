@@ -129,6 +129,7 @@
                         <button type="button" class="v8-tab is-active" data-v8-tab="bible" id="v8-tab-bible">📖 성경 검색</button>
                         <button type="button" class="v8-tab" data-v8-tab="media" id="v8-tab-media">🎨 배경·스타일</button>
                         <button type="button" class="v8-tab" data-v8-tab="service" id="v8-tab-service">🗂 예배 순서·PPTX</button>
+                        <button type="button" class="v8-tab" data-v8-tab="bridge" id="v8-tab-bridge">🔌 THE STUDIO 연동</button>
                     </div>
                 </div>
 
@@ -259,6 +260,47 @@
                         <span id="v8-pptx-status" class="text-xs text-gray-500">현재 슬라이드를 파워포인트(.pptx) 파일로 저장합니다. (pptxgenjs CDN, 인터넷 필요)</span>
                     </div>
                 </div>
+
+                <!-- 🔌 THE STUDIO 연동 -->
+                <div class="v8-tab-panel hidden" data-v8-panel="bridge">
+                    <div class="flex flex-wrap items-center gap-2 text-xs mb-3">
+                        <span id="v8-bridge-badge" class="v8-bridge-badge off">⚪ 미연결</span>
+                        <span id="v8-bridge-status" class="text-gray-400 leading-relaxed">브리지(127.0.0.1:47625) 상태를 확인합니다...</span>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 items-end">
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_170px] gap-3">
+                            <label class="flex flex-col gap-1 text-xs"><span class="text-gray-400">브리지 URL</span>
+                                <input id="v8-bridge-url" type="text" class="v8-inp" value="http://127.0.0.1:47625" placeholder="http://127.0.0.1:47625" autocomplete="off" spellcheck="false">
+                            </label>
+                            <label class="flex flex-col gap-1 text-xs"><span class="text-gray-400">THE STUDIO 리모컨 PIN (4자리)</span>
+                                <input id="v8-bridge-pin" type="password" inputmode="numeric" maxlength="4" class="v8-inp font-mono tracking-[0.4em]" placeholder="••••" autocomplete="off">
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="v8-bridge-connect" class="bg-accent text-bgDark px-5 py-2.5 rounded-xl font-bold hover:opacity-90 transition text-sm">🔌 연결 및 슬라이드 가져오기</button>
+                            <button type="button" id="v8-bridge-import" class="bg-cardBg border border-cardBorder text-gray-200 px-3 py-2.5 rounded-xl font-bold hover:border-accent transition text-sm">🔄 슬라이드 다시 가져오기</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 mt-4 pt-3 border-t border-cardBorder/60 text-sm">
+                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" id="v8-bridge-output-toggle" class="w-5 h-5 accent-cyan-400 cursor-pointer">
+                            <span class="font-bold text-gray-200">실시간 연동 송출 ON</span>
+                            <span class="text-[11px] text-gray-500">auto-slide 장 이동(박자·가사·강세·수동)을 THE STUDIO로 전달</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" id="v8-bridge-autosync-toggle" class="w-5 h-5 accent-cyan-400 cursor-pointer">
+                            <span class="font-bold text-gray-200">자동 동기화</span>
+                            <span class="text-[11px] text-gray-500">THE STUDIO에서 고쳐 저장하면 3초 안에 다시 반영</span>
+                        </label>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 mt-3 text-xs">
+                        <span class="text-gray-500">리모컨 테스트:</span>
+                        <button type="button" id="v8-bridge-send-prev" class="bg-cardBg border border-cardBorder text-gray-200 px-3 py-1.5 rounded-lg font-bold hover:border-accent transition">◀ 이전 장</button>
+                        <button type="button" id="v8-bridge-send-next" class="bg-cardBg border border-cardBorder text-gray-200 px-3 py-1.5 rounded-lg font-bold hover:border-accent transition">다음 장 ▶</button>
+                        <span id="v8-bridge-lastcmd" class="text-gray-500 ml-auto font-mono">마지막 명령: -</span>
+                    </div>
+                    <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">THE STUDIO에서만 슬라이드를 만들고, 여기서는 가져와 박자·가사로 넘깁니다. THE STUDIO 리모컨을 켜고 PIN을 넣은 뒤 연결하세요. 가사가 빈 슬라이드(배경 시작 등)는 건너뛰고, 넘길 때는 THE STUDIO 송출 번호로 <code>goto</code>를 보내 정확히 같은 장에 맞춥니다. 자세한 순서는 <code>bridge/README.md</code>.</p>
+                </div>
             </div>
 
             <div class="border-2 border-dashed border-accent bg-cyan-950/5 rounded-2xl p-10 text-center cursor-pointer hover:bg-cyan-950/10 hover:border-white transition-all duration-300 mb-6" id="drop-zone" onclick="document.getElementById('file-input').click()">
@@ -321,6 +363,11 @@
                 <button type="button" id="v8-btn-countdown" class="v8-tb-btn">⏱ 시작</button>
                 <button type="button" id="v8-btn-countdown-reset" class="v8-tb-btn">↺ 리셋</button>
                 <span id="v8-countdown-readout" class="v8-tb-readout">05:00</span>
+            </div>
+            <div class="v8-tb-group">
+                <span class="v8-tb-label">THE STUDIO</span>
+                <span id="v8-bridge-live-badge" class="v8-tb-bridge-badge off">⚪ 미연결</span>
+                <button type="button" id="v8-btn-bridge-toggle" class="v8-tb-btn">🔌 연동 송출 OFF</button>
             </div>
         </div>
         
@@ -2634,5 +2681,6 @@
     <script src="js/v8/render.js"></script>
     <script src="js/v8/windows.js"></script>
     <script src="js/v8/ui.js"></script>
+    <script src="js/v8/bridge.js"></script>
 </body>
 </html>

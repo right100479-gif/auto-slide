@@ -376,12 +376,16 @@ def test_html_static():
            'v8-service-select', 'v8-service-load', 'v8-service-save', 'v8-service-name', 'v8-service-new', 'v8-service-rename', 'v8-service-delete', 'v8-service-status',
            'v8-pptx-export', 'v8-pptx-status',
            'v8-live-stage', 'v8-live-toolbar', 'v8-btn-projector', 'v8-btn-lower', 'v8-btn-stage',
-           'v8-btn-blackout', 'v8-btn-clear', 'v8-btn-logo', 'v8-countdown-minutes', 'v8-countdown-ends', 'v8-btn-countdown', 'v8-btn-countdown-reset', 'v8-countdown-readout']
+           'v8-btn-blackout', 'v8-btn-clear', 'v8-btn-logo', 'v8-countdown-minutes', 'v8-countdown-ends', 'v8-btn-countdown', 'v8-btn-countdown-reset', 'v8-countdown-readout',
+           'v8-tab-bridge', 'v8-bridge-badge', 'v8-bridge-url', 'v8-bridge-pin', 'v8-bridge-connect', 'v8-bridge-import',
+           'v8-bridge-output-toggle', 'v8-bridge-autosync-toggle', 'v8-bridge-status', 'v8-bridge-lastcmd',
+           'v8-bridge-send-prev', 'v8-bridge-send-next', 'v8-bridge-live-badge', 'v8-btn-bridge-toggle']
     missing = [i for i in ids if ('id="' + i + '"') not in html]
     check('UI-요소 id 전부 존재', not missing, dict(total=len(ids), missing=missing))
+    check('UI-bridge 탭/패널 존재', 'data-v8-tab="bridge"' in html and 'data-v8-panel="bridge"' in html, {})
     scripts = re.findall(r'<script src="([^"]+)"', html)
-    need_scripts = ['js/v8/core.js', 'js/v8/state.js', 'js/v8/media.js', 'js/v8/bible.js', 'js/v8/render.js', 'js/v8/windows.js', 'js/v8/ui.js']
-    check('UI-v8 스크립트 연결 순서', all(s in scripts for s in need_scripts), dict(found=[s for s in scripts if s.startswith('js/v8')]))
+    need_scripts = ['js/v8/core.js', 'js/v8/state.js', 'js/v8/media.js', 'js/v8/bible.js', 'js/v8/render.js', 'js/v8/windows.js', 'js/v8/ui.js', 'js/v8/bridge.js']
+    check('UI-v8 스크립트 연결 순서', all(s in scripts for s in need_scripts) and scripts.index('js/v8/ui.js') < scripts.index('js/v8/bridge.js'), dict(found=[s for s in scripts if s.startswith('js/v8')]))
     check('UI-CSS 연결 · 버전 표기', 'css/v8.css' in html and 'PRO v8.0' in html and 'v8.0' in html.split('<title>')[1].split('</title>')[0], {})
     ui = read(os.path.join(V8_DIR, 'ui.js'))
     win = read(os.path.join(V8_DIR, 'windows.js'))
@@ -389,9 +393,18 @@ def test_html_static():
     check('연결-pptxgenjs CDN · BroadcastChannel · 훅', 'pptxgenjs' in ui and 'cdn.jsdelivr.net' in ui and 'BroadcastChannel' in win and 'BroadcastChannel' in popup
           and 'AutoSlideV8.onSlideChange' in html and 'AutoSlideV8.onLaunch' in html and 'AutoSlideV8.openProjector' in html, {})
     check('보존-v7.7 기능 문자열 유지', all(k in html for k in ['beat-only-toggle', 'beat-per-slide', 'btn-beat-only', '.praise', 'exportProjectFile', 'importProjectFile', 'saveProjectData', 'detectSpeechJump', 'stepBeatAdvance', 'planBeatSnap']), {})
-    # 이전 앱의 자료(제작사 파일)를 전혀 쓰지 않았는지: THE STUDIO 관련 파일/문자열 없음
-    bad = [k for k in ['THE STUDIO', 'krv.json'] if k in html or any(k in read(os.path.join(V8_DIR, f)) for f in os.listdir(V8_DIR))]
+    # THE STUDIO 코드·데이터를 복제해 넣지 않았는지.
+    # v8.1에서 '🔌 THE STUDIO 연동' 탭이 생겨 이름('THE STUDIO')은 화면에 쓰지만, 원본 코드/데이터/URL은 쓰지 않는다.
+    # · bridge.js 는 로컬 브리지(127.0.0.1:47625)의 /workspace · /remote/command 만 호출한다.
+    # · 다른 v8 모듈과 index.html 에는 THE STUDIO·krv.json·제작사 문자/데이터가 없다.
+    other_v8 = ''.join(read(os.path.join(V8_DIR, f)) for f in sorted(os.listdir(V8_DIR)) if f.endswith('.js') and f != 'bridge.js')
+    bridge_js = read(os.path.join(V8_DIR, 'bridge.js'))
+    bad = [k for k in ['krv.json', 'forthechurch', 'wps-workspace', '47615', '/api/remote'] if k in other_v8 or k in html]
+    if 'THE STUDIO' in other_v8:
+        bad.append('THE STUDIO(other v8)')
+    bad += [k for k in ['krv.json', 'forthechurch', 'wps-workspace', '47615', '47616', '/api/remote'] if k in bridge_js]
     check('저작권-THE STUDIO 코드·데이터 미사용', not bad, dict(bad=bad))
+    check('연동-bridge.js 는 로컬 브리지 API 만 호출', all(k in bridge_js for k in ['127.0.0.1:47625', '/workspace', '/remote/connect', '/remote/command', '/status']), {})
 
 
 def main():

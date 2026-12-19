@@ -197,3 +197,15 @@ body.v8-popup-stage { background: #05070c; color: #f8fafc; font-family: 'Pretend
 .v8-mon-count { font-family: ui-monospace, Menlo, monospace; color: #38bdf8; font-weight: 800; }
 .v8-mon-hint { margin-left: auto; font-size: 10px; opacity: .65; }
 .v8-empty { color: #64748b !important; font-weight: 600; }
+
+/* --- 🔌 THE STUDIO 연동 브리지 --- */
+.v8-bridge-badge, .v8-tb-bridge-badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800;
+    padding: 3px 10px; border-radius: 999px; border: 1px solid #1e293b; background: #0b1220;
+    color: #94a3b8; white-space: nowrap;
+}
+.v8-bridge-badge.ok, .v8-tb-bridge-badge.ok { background: rgba(16, 185, 129, .15); color: #34d399; border-color: #10b981; }
+.v8-bridge-badge.warn, .v8-tb-bridge-badge.warn { background: rgba(234, 179, 8, .12); color: #facc15; border-color: #eab308; }
+.v8-bridge-badge.err, .v8-tb-bridge-badge.err { background: rgba(239, 68, 68, .12); color: #f87171; border-color: #ef4444; }
+.v8-tb-bridge-badge { font-size: 10px; padding: 2px 7px; }
+#v8-btn-bridge-toggle.is-active { background: #10b981; color: #ffffff; border-color: #10b981; }

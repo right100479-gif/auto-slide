@@ -1,0 +1,464 @@
+{
+  "total": 29,
+  "passed": 29,
+  "failed": [],
+  "results": [
+    {
+      "name": "1-1 페이지 로드 · bridge 모듈 로드 · 콘솔 에러 없음",
+      "ok": true,
+      "detail": {
+        "console": [],
+        "page_errors": []
+      }
+    },
+    {
+      "name": "1-2 기본 브리지 URL · 탭 버튼 존재",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "1-3 연동 탭 열림 · 브리지 상태 폴링 → 🟠 브리지 연결됨(리모컨 미연결)",
+      "ok": true,
+      "detail": {
+        "b": "🟠 브리지 연결됨 · 리모컨 미연결",
+        "cls": "v8-bridge-badge warn",
+        "s": "브리지 v1.0.0 정상 · THE STUDIO 실행 중 · 작업 API 정상 · 리모컨 미연결"
+      }
+    },
+    {
+      "name": "2-1 잘못된 PIN → \"PIN이 일치하지 않습니다\" 안내 · 리모컨 미연결 유지",
+      "ok": true,
+      "detail": {
+        "toast": " PIN이 일치하지 않습니다.",
+        "st": {
+          "remote": false,
+          "output": false,
+          "badge": "🟠 브리지 연결됨 · 리모컨 미연결"
+        }
+      }
+    },
+    {
+      "name": "3-1 올바른 PIN → 🟢 연결됨 · 리모컨 포트 표시",
+      "ok": true,
+      "detail": {
+        "b": "🟢 연결됨 · 리모컨 :47616",
+        "cls": "v8-bridge-badge ok",
+        "s": "브리지 v1.0.0 정상 · THE STUDIO 실행 중 · 작업 API 정상 · 리모컨 연결됨 (:47616) · 가져온 예배: 주일예배 (5장)"
+      }
+    },
+    {
+      "name": "3-2 슬라이드 5장 반영(빈 슬라이드 index 0 제외) · 곡/절/가사/isManual/이미지",
+      "ok": true,
+      "detail": {
+        "n": 5,
+        "songs": [
+          "주 품에 품으소서",
+          "주 품에 품으소서",
+          "주 품에 품으소서",
+          "사도신경",
+          "시편 23편"
+        ],
+        "verses": [
+          "1절",
+          "1절",
+          "후렴",
+          "신앙고백",
+          "1"
+        ],
+        "studio": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "texts": [
+          "주 품에 품으소서\n능력의 팔로 덮으소서",
+          "거친 파도 날 향해 와도\n주와 함께 날아오르리",
+          "폭풍 가운데 나의 영혼\n잠잠하게 주를 보리라",
+          "전능하신 아버지 하나님\n천지를 지으신 분",
+          "1 여호와는 나의 목자시니\n2 내게 부족함이 없으리로다"
+        ],
+        "manual": true,
+        "files": true,
+        "kw": [
+          13,
+          17,
+          17,
+          16,
+          22
+        ],
+        "ends": [
+          4,
+          4,
+          4,
+          4,
+          5
+        ],
+        "cards": 5,
+        "drop": true,
+        "counter": "0 / 0"
+      }
+    },
+    {
+      "name": "3-3 THE STUDIO 송출 번호(studioIndex 1~5) 보존 · v7.7 가사 분류(키워드·끝가사) 완료",
+      "ok": true,
+      "detail": {
+        "studio": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "kw": [
+          13,
+          17,
+          17,
+          16,
+          22
+        ],
+        "ends": [
+          4,
+          4,
+          4,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "name": "3-4 상태문 — 가져온 예배 이름·장수",
+      "ok": true,
+      "detail": "브리지 v1.0.0 정상 · THE STUDIO 실행 중 · 작업 API 정상 · 리모컨 연결됨 (:47616) · 가져온 예배: 주일예배 (5장)"
+    },
+    {
+      "name": "3-5 연결 중에는 THE STUDIO로 명령을 보내지 않음(송출 OFF)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "4-1 라이브 송출 시작(1 / 5) · v8 무대 표시",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "4-2 연동 송출 ON → 현재 장(THE STUDIO index 1) goto 전달",
+      "ok": true,
+      "detail": [
+        {
+          "cmd": "goto",
+          "index": 1
+        }
+      ]
+    },
+    {
+      "name": "4-3 라이브 툴바 배지·버튼 상태(송출 ON)",
+      "ok": true,
+      "detail": {
+        "t": "🟢 연결됨 · 리모컨 :47616 · 송출 ON",
+        "btn": "🔌 연동 송출 ON",
+        "on": true,
+        "ot": true
+      }
+    },
+    {
+      "name": "5-1 [다음] → goto 2",
+      "ok": true,
+      "detail": [
+        {
+          "cmd": "goto",
+          "index": 1
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        }
+      ]
+    },
+    {
+      "name": "5-2 [다음] → goto 3",
+      "ok": true,
+      "detail": [
+        {
+          "cmd": "goto",
+          "index": 1
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        },
+        {
+          "cmd": "goto",
+          "index": 3
+        }
+      ]
+    },
+    {
+      "name": "5-3 [이전] → goto 2",
+      "ok": true,
+      "detail": [
+        {
+          "cmd": "goto",
+          "index": 1
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        },
+        {
+          "cmd": "goto",
+          "index": 3
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        }
+      ]
+    },
+    {
+      "name": "6-1 commitAdvance(자동 넘김) → THE STUDIO goto 3 · 중복 없음",
+      "ok": true,
+      "detail": [
+        {
+          "cmd": "goto",
+          "index": 1
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        },
+        {
+          "cmd": "goto",
+          "index": 3
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        },
+        {
+          "cmd": "goto",
+          "index": 3
+        }
+      ]
+    },
+    {
+      "name": "6-2 같은 장 재호출 → 중복 goto 없음(무한 루프/연타 방지)",
+      "ok": true,
+      "detail": [
+        {
+          "cmd": "goto",
+          "index": 1
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        },
+        {
+          "cmd": "goto",
+          "index": 3
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        },
+        {
+          "cmd": "goto",
+          "index": 3
+        }
+      ]
+    },
+    {
+      "name": "7-0 자동 동기화 토글(UI) ON · 상태 저장",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "7-1 다시 라이브(3 / 5) → 송출 ON 유지 · goto 1·2·3 전달",
+      "ok": true,
+      "detail": [
+        {
+          "cmd": "goto",
+          "index": 1
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        },
+        {
+          "cmd": "goto",
+          "index": 3
+        }
+      ]
+    },
+    {
+      "name": "7-2 자동 동기화 — 변경 감지 후 6장으로 재반영 · THE STUDIO 번호 재매핑",
+      "ok": true,
+      "detail": {
+        "n": 6,
+        "studio": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "texts": [
+          "주 품에 품으소서\n능력",
+          "거친 파도 날 향해 와",
+          "폭풍 가운데 나의 영혼",
+          "전능하신 아버지 하나님",
+          "추가된 가사 한 장",
+          "1 여호와는 나의 목자"
+        ],
+        "cur": 2,
+        "counter": "3 / 6",
+        "sig": "325360d53c5e6914",
+        "live": "flex"
+      }
+    },
+    {
+      "name": "7-3 재반영 뒤에도 현재 장 유지(3 / 6 · 폭풍 가운데)",
+      "ok": true,
+      "detail": {
+        "n": 6,
+        "studio": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "texts": [
+          "주 품에 품으소서\n능력",
+          "거친 파도 날 향해 와",
+          "폭풍 가운데 나의 영혼",
+          "전능하신 아버지 하나님",
+          "추가된 가사 한 장",
+          "1 여호와는 나의 목자"
+        ],
+        "cur": 2,
+        "counter": "3 / 6",
+        "sig": "325360d53c5e6914",
+        "live": "flex"
+      }
+    },
+    {
+      "name": "7-4 재반영 중 명령 폭주 없음 — 정렬용 goto 3 한 번만 추가",
+      "ok": true,
+      "detail": [
+        {
+          "cmd": "goto",
+          "index": 1
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        },
+        {
+          "cmd": "goto",
+          "index": 3
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        },
+        {
+          "cmd": "goto",
+          "index": 3
+        },
+        {
+          "cmd": "goto",
+          "index": 1
+        },
+        {
+          "cmd": "goto",
+          "index": 2
+        },
+        {
+          "cmd": "goto",
+          "index": 3
+        },
+        {
+          "cmd": "goto",
+          "index": 3
+        }
+      ]
+    },
+    {
+      "name": "8-1 리모컨 테스트 next → THE STUDIO로 next 전달",
+      "ok": true,
+      "detail": [
+        {
+          "cmd": "goto",
+          "index": 3
+        },
+        {
+          "cmd": "next",
+          "index": null
+        }
+      ]
+    },
+    {
+      "name": "8-2 리모컨 테스트 prev → THE STUDIO로 prev 전달",
+      "ok": true,
+      "detail": [
+        {
+          "cmd": "next",
+          "index": null
+        },
+        {
+          "cmd": "prev",
+          "index": null
+        }
+      ]
+    },
+    {
+      "name": "9-1 송출 OFF → 장 이동해도 명령 없음",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "10-1 리모컨 토큰 만료 → 브리지 재로그인 후 goto 5 전달",
+      "ok": true,
+      "detail": {
+        "cmds": [
+          {
+            "cmd": "goto",
+            "index": 5
+          }
+        ],
+        "token_ok": true
+      }
+    },
+    {
+      "name": "11-1 PIN 변경으로 재로그인 실패 → 리모컨 해제 · 송출 OFF · 🟠 배지",
+      "ok": true,
+      "detail": {
+        "out": false,
+        "remote": false,
+        "badge": "🟠 브리지 연결됨 · 리모컨 미연결",
+        "toast": [
+          "\n            \n                송출 창\n                📺 프로젝터\n                📝 자막 바\n                🎬 무대 모니터\n            \n            \n                매크로\n                ⬛ 검은 화면\n                👁 텍스트 숨김\n                ⛪ 로고 화면\n            \n            \n                카운트다운\n                \n                    1분\n                    3분\n                    5분\n                    10분\n                    15분\n                    20분\n                    30분\n                \n                \n                    0:00 → 첫 슬라이드\n                    0:00 → '예배를 시작합니다' 유지\n                \n                ⏱ 시작\n                ↺ 리셋\n                05:00\n            \n            \n                THE STUDIO\n                🟠 브리지 연결됨 · 리모컨 미연결\n                🔌 연동 송출 OFF\n            \n        ",
+          "\n                THE STUDIO\n                🟠 브리지 연결됨 · 리모컨 미연결\n                🔌 연동 송출 OFF\n            ",
+          " 리모컨 토큰이 만료되어 다시 로그인하지 못했습니다. PIN을 다시 입력해 주세요."
+        ]
+      }
+    },
+    {
+      "name": "11-2 새 PIN(7777)으로 다시 연결 복구",
+      "ok": true,
+      "detail": "🟢 연결됨 · 리모컨 :47616"
+    },
+    {
+      "name": "12-1 전체 시나리오 동안 콘솔 에러·페이지 예외 없음",
+      "ok": true,
+      "detail": {
+        "console_errors": [],
+        "page_errors": []
+      }
+    }
+  ]
+}

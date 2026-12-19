@@ -87,28 +87,28 @@
       "ok": true,
       "detail": [
         {
-          "id": "clr-mxtygqrf-1fdf",
+          "id": "clr-mxtzsey0-1pjj",
           "kind": "color",
           "name": "단색 #112233",
           "src": "",
           "thumb": ""
         },
         {
-          "id": "grd-mxtygqtp-2zul",
+          "id": "grd-mxtzsf0a-2rn3",
           "kind": "gradient",
           "name": "노을",
           "src": "",
           "thumb": ""
         },
         {
-          "id": "img-mxtygqu0-382z",
+          "id": "img-mxtzsf0l-3kwa",
           "kind": "image",
           "name": "bg_test.png",
           "src": "data:image/png;base64,iV",
           "thumb": "data:image/png;base64,"
         },
         {
-          "id": "vid-mxtygqul-48nk",
+          "id": "vid-mxtzsf17-4p8e",
           "kind": "video",
           "name": "bg_test.webm",
           "src": "blob:http://127.0.0.1:34",
@@ -120,9 +120,9 @@
       "name": "4-2 곡 단위 배경 적용(첫 슬라이드 스냅샷 반영)",
       "ok": true,
       "detail": {
-        "song": "clr-mxtygqrf-1fdf",
+        "song": "clr-mxtzsey0-1pjj",
         "snapBg": {
-          "id": "clr-mxtygqrf-1fdf",
+          "id": "clr-mxtzsey0-1pjj",
           "kind": "color",
           "name": "단색 #112233",
           "src": "",
@@ -140,7 +140,7 @@
       "ok": true,
       "detail": {
         "on": {
-          "bgId": "clr-mxtygqrf-1fdf",
+          "bgId": "clr-mxtzsey0-1pjj",
           "source": "inherit"
         },
         "inheritNow": true
@@ -233,7 +233,7 @@
         "s0": "내 모습 이대로",
         "l": "내 모습 이대로 사랑하시네\n연약함 그대로 사랑하시네",
         "b2": "bible",
-        "bg": "clr-mxtygqrf-1fdf",
+        "bg": "clr-mxtzsey0-1pjj",
         "fs": 72,
         "logo": true,
         "mediaCount": 4,
@@ -263,7 +263,7 @@
         "b2": "bible",
         "file0": "data:image/png;base64,",
         "cards": 5,
-        "bg": "clr-mxtygqrf-1fdf",
+        "bg": "clr-mxtzsey0-1pjj",
         "fs": 72
       }
     },
@@ -444,7 +444,7 @@
         "cur": "내 모습 이대로 사랑하시네연약함 그대로 사랑하시네",
         "next": "주님만 예배하게 하소서나의 모든 발걸음 인도하시네",
         "count": "1 / 5",
-        "clock": "14:07:27",
+        "clock": "14:44:31",
         "nextSong": "다음 곡: 내 모습 이대로",
         "bar": "0%"
       }
@@ -453,8 +453,8 @@
       "name": "7-10 무대 모니터 시계가 실제로 흐름",
       "ok": true,
       "detail": {
-        "t1": "14:07:27",
-        "t2": "14:07:28"
+        "t1": "14:44:31",
+        "t2": "14:44:32"
       }
     },
     {

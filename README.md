@@ -21,6 +21,7 @@
    - **📖 성경 검색** — `요 3:16` · `창 1:1-5` · `시 23장` 처럼 입력해 개역한글 구절을 찾고, 한 슬라이드당 1~3절로 나눠 예배 순서에 바로 삽입합니다.
    - **🎨 배경·스타일** — 영상·사진·단색·그라데이션 배경을 올리고 곡별로 지정, 글자 크기·줄간격·위치·외곽선·그림자, 교회 로고를 조절합니다. 오른쪽 미리보기에 바로 반영됩니다.
    - **🗂 예배 순서·PPTX** — 주일·수요·금요·새벽 등 예배별로 순서를 저장/불러오기 하고 `.pptx` 로 내보냅니다.
+   - **🔌 THE STUDIO 연동** — 방송실 PC의 로컬 브리지를 통해 THE STUDIO의 예배 순서·가사를 가져와 박자·가사로 넘기고, 그 장 이동을 THE STUDIO 송출 화면에도 전달합니다(아래 「THE STUDIO 실시간 연동」).
 6. **라이브 화면** — 예배 중 넘기기. 왼쪽 위 v8 툴바에서 송출 창(📺 프로젝터 · 📝 자막 바 · 🎬 무대 모니터), 매크로(⬛ 검은 화면 · 👁 텍스트 숨김 · ⛪ 로고 화면), ⏱ 카운트다운을 바로 켜고 끕니다.
 
 ## 기능
@@ -106,6 +107,18 @@
 - 저장할 때 직접 입력·성경 슬라이드의 1920×1080 캔버스 그림(장당 2~3MB)은 빼고 글자에서 불러올 때 다시 그려 저장 용량을 아낍니다. 그래도 용량이 부족하면 안내 토스트가 뜨며, 이미지가 많은 순서는 `.praise` 파일로 보관하면 됩니다.
 - **📤 PPTX 내보내기** — `pptxgenjs`(CDN)로 16:9 `.pptx` 를 만듭니다. 배경(사진·그라데이션·단색), 교회 로고, 곡 제목·절, 가사/말씀 글자(크기·색·정렬), 악보 이미지 슬라이드를 담습니다. 영상 배경은 파워포인트 슬라이드에 넣을 수 없어 어두운 기본 배경으로 내보냅니다.
 
+### THE STUDIO 실시간 연동 (v8.0 확장 · 로컬 브리지)
+
+THE STUDIO에서만 예배 슬라이드를 만들고, auto-slide는 브리지로 **가져와서 넘기기만** 합니다. auto-slide가 장을 넘길 때(박자·가사·강세 점프·수동 이전/다음) THE STUDIO도 같은 장으로 넘어갑니다.
+
+- **브리지** — `bridge/the_studio_bridge.py` (Python 3 표준 라이브러리만, `127.0.0.1:47625`). Windows 단일 실행 파일 `THE-STUDIO-AutoSlide-Bridge.exe` 는 GitHub Actions `build-bridge` 워크플로가 자동 빌드해 Artifacts에 올립니다. 더블클릭 실행기 `bridge/THE_STUDIO_자동넘김_브리지.bat` 도 있습니다.
+- **쓰는 순서** — ① THE STUDIO에서 리모컨 켜고 4자리 PIN 확인 → ② 브리지(Exe/Bat) 실행 → ③ auto-slide의 **🔌 THE STUDIO 연동** 탭에서 PIN 입력 → **[연결 및 슬라이드 가져오기]** → **[실시간 연동 송출 ON]**. 자세한 안내는 [`bridge/README.md`](bridge/README.md).
+- **가져오기** — 브리지가 THE STUDIO `/api/workspace`(또는 `내 문서\THE STUDIO\wps-workspace.json`)를 읽어 곡·절·가사 텍스트를 정규화합니다. 가사가 빈 슬라이드(배경 시작 등)는 건너뛰고, 각 슬라이드는 THE STUDIO 송출 번호(`studioIndex`)를 기억합니다.
+- **넘기기** — 송출 ON 상태에서 장이 바뀌면 브리지 `/remote/command` → THE STUDIO 리모컨 `/api/remote/cmd` 로 `goto <송출 번호>` 를 보냅니다. 같은 장 중복 전송·다시 가져오기 중 전송을 막아 무한 루프가 없습니다. 토큰이 바뀌면 저장한 PIN으로 한 번 자동 재로그인합니다.
+- **자동 동기화** — 켜 두면 3초 간격으로 THE STUDIO 변경을 확인해 바뀐 경우에만 다시 반영하고 현재 장을 유지합니다.
+- **보안** — 브리지는 127.0.0.1에만 열리고, 응답 헤더는 `Access-Control-Allow-Origin: *` + `Access-Control-Allow-Private-Network: true`, 실제 요청은 GitHub Pages(`https://right100479-gif.github.io`)·로컬 페이지·`file://` Origin만 허용합니다. PIN·토큰은 브리지 메모리와 브라우저 탭 세션(`sessionStorage`)에만 있습니다.
+- **저작권** — THE STUDIO의 실행 파일·코드는 수정·복제·재배포하지 않습니다. 브리지는 THE STUDIO가 스스로 제공하는 로컬 HTTP API(작업 데이터·리모컨)를 호출하는 상호운용 도구이며, 요구된 데이터 스키마와 API 파라미터만 사용합니다.
+
 ## 파일 구조 (Electron 패키징 대비)
 
 ```
@@ -120,6 +133,11 @@ js/v8/render.js       무대 렌더러 (라이브·미리보기·프로젝터 �
 js/v8/windows.js      BroadcastChannel 허브 · 팝업(프로젝터/자막 바/무대 모니터) · 스냅샷 생성
 js/v8/popup.js        송출 창 쪽 렌더링 (프로젝터는 render.js 재사용)
 js/v8/ui.js           설정 화면·라이브 툴바·성경/배경/스타일/예배/PPTX 이벤트 연결, window.AutoSlideV8 API
+js/v8/bridge.js       🔌 THE STUDIO 연동 (브리지 상태·PIN 연결·슬라이드 가져오기·자동 동기화·자동 넘김 전달)
+bridge/the_studio_bridge.py   로컬 연동 브리지 (127.0.0.1:47625, 표준 라이브러리만)
+bridge/THE_STUDIO_자동넘김_브리지.bat   Windows 더블클릭 실행기
+bridge/README.md      방송실 PC 실행 순서 · API · 문제 해결
+.github/workflows/build-bridge.yml   Windows .exe 자동 빌드 (PyInstaller → Artifacts)
 data/bible-krv.js     개역한글 66권 31,103절 (퍼블릭 도메인, 출처 data/NOTICE-bible-krv.md)
 ```
 
@@ -131,14 +149,15 @@ data/bible-krv.js     개역한글 66권 31,103절 (퍼블릭 도메인, 출처 
 - 본문: **성경전서 개역한글판**(대한성서공회, 1961) — 저작재산권 보호기간 만료(퍼블릭 도메인), 성명표시권·동일성유지권 존중(원문 그대로 수록).
 - 디지털 출처: [thiagobodruk/bible](https://github.com/thiagobodruk/bible) `json/ko_krv.json` (구조·포맷 MIT License).
 - 자세한 내용과 다른 JSON 형식은 [`data/NOTICE-bible-krv.md`](data/NOTICE-bible-krv.md) 참조.
-- 이 저장소는 `THE STUDIO` 등 다른 유료 프로그램의 파일(`krv.json` 등)이나 코드를 복제·사용하지 않았습니다.
+- 이 저장소는 `THE STUDIO` 등 다른 프로그램의 파일(`krv.json` 등)이나 코드를 복제·사용하지 않았습니다. 「🔌 THE STUDIO 연동」은 이름만 쓰고, 방송실 PC의 사용자가 켠 THE STUDIO 로컬 API와만 대화하는 브리지를 통합니다.
 
 ## 검증
 
 `tests/verify` 에 재현 스크립트와 결과가 있습니다.
 
 - 기존 v7.6·v7.7: `synth_audio.py` → `run_all.py` → `headless_sim.py` → `nav_eval.py` (실제 음원 없이 27/27, 실제 찬양 파일을 주면 29/29)
-- v8.0: `python3 v8_eval.py` (QuickJS 단위 56/56) · `python3 v8_browser_test.py` (Playwright headless Chromium 통합 43/43)
+- v8.0: `python3 v8_eval.py` (QuickJS 단위 58/58) · `python3 v8_browser_test.py` (Playwright headless Chromium 통합 43/43)
+- THE STUDIO 연동(v8.0 확장): `python3 bridge_test.py` (가짜 THE STUDIO 47615·47616 + 임시 wps-workspace.json, 브리지 HTTP 45/45) · `python3 bridge_browser_test.py` (실제 웹앱 + 진짜 브리지 Playwright 통합 29/29)
 
 ## 참고
 

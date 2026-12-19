@@ -195,3 +195,19 @@ python3 v8_browser_test.py   # Playwright headless Chromium 통합 검증 → re
 - 자막 바의 '투명' 배경은 브라우저 팝업 창 자체가 투명해지는 것이 아니라 페이지 배경을 투명으로 둔 것이라, 일반 창 캡처에는 검게 보일 수 있습니다. 방송용으로는 크로마키(초록) 배경 + 키잉을 권장합니다.
 - 팝업 세 창은 브라우저 팝업이므로 첫 사용 시 팝업 허용이 필요하고, 본 화면을 새로고침하면 닫혔다 다시 열어야 합니다.
 
+
+
+## THE STUDIO 연동 브리지 검증 (v8.0 확장)
+
+| 스크립트 | 확인 내용 |
+| --- | --- |
+| `bridge_test.py` | 가짜 THE STUDIO(메인 API 47615 · 리모컨 47616)와 임시 `wps-workspace.json` 을 띄우고 `bridge/the_studio_bridge.py` 를 하위 프로세스로 실행. CORS/PNA 헤더(preflight 포함) · `/status` · `/workspace` 정규화(곡·가사·절·빈 슬라이드·signature·파일 폴백) · `/remote/connect`(PIN·포트 자동 탐색·오답 401·5회 실패 429) · `/remote/command`(next/goto/blackout 등·토큰 만료 재로그인·연결 끊김) · Origin 허용 목록 · 정적 구성(.bat·워크플로·README) — **45/45** |
+| `bridge_browser_test.py` | 가짜 THE STUDIO + 진짜 브리지 + Playwright 브라우저. 🔌 THE STUDIO 연동 탭 → 잘못된 PIN 401 안내 → 올바른 PIN 연결 → [연결 및 슬라이드 가져오기] → 곡/절/가사/isManual/studioIndex 반영 · 가사 분류 → 라이브 송출 → [실시간 연동 송출 ON] → 다음/이전/자동 넘김(`commitAdvance`) → THE STUDIO에 goto 도착 · 중복 방지 → 자동 동기화 재반영(현재 장 유지) → 리모컨 테스트 next/prev → 송출 OFF → 토큰 만료 재로그인 → PIN 변경 시 연결 해제·배지 — **29/29** |
+
+```bash
+python3 bridge_test.py          # 45/45
+python3 bridge_browser_test.py  # 29/29 (Playwright)
+```
+
+- 두 스크립트 모두 실제 HTTP 호출로 검증합니다. `bridge_test.py` 는 47615/47616 포트가 사용 중이면 빈 포트로 대체하고, `bridge_browser_test.py` 는 47625가 비어 있으면 기본 포트(47625)를 그대로 씁니다.
+- `v8_eval.py` 의 정적 점검은 「THE STUDIO」라는 이름이 화면(탭 이름)에만 쓰이고, 다른 v8 모듈·HTML에 제작사 코드/데이터(`krv.json`·`forthechurch`·`wps-workspace`·`47615`·`/api/remote`)가 없으며 `bridge.js` 는 로컬 브리지(47625)의 `/workspace`·`/remote/connect`·`/remote/command`·`/status` 만 호출하는지 확인합니다.
