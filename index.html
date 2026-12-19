@@ -3,10 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Praise Master Pro - 통합 스마트 세트리스트 시스템 v7.7 (박자 자동넘김 · 곡 범위 가사 점프)</title>
+    <title>AI Praise Master Pro v8.0 - 통합 예배 송출기 (박자 자동넘김 · 성경 말씀 · 배경 미디어 · 다중 송출)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;600;700&family=Pretendard:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/v8.css">
     
     <script>
         tailwind.config = {
@@ -46,8 +47,8 @@
     <div id="setup-screen" class="flex-1 p-6 md:p-10 overflow-y-auto flex flex-col align-items-center">
         <div class="w-full max-w-[1050px] mx-auto">
             <div class="text-center mb-8">
-                <h1 class="text-4xl md:text-5xl font-bold tracking-tight">AI PRAISE MASTER <span class="text-accent neon-glow-accent">PRO v7.7</span></h1>
-                <p class="text-gray-400 mt-3 text-lg">가사 인식 + 박자 자동 넘김 + 곡 범위 가사 점프 기반 실시간 찬양 세트리스트 송출 제어기</p>
+                <h1 class="text-4xl md:text-5xl font-bold tracking-tight">AI PRAISE MASTER <span class="text-accent neon-glow-accent">PRO v8.0</span></h1>
+                <p class="text-gray-400 mt-3 text-lg">가사 자동 넘김 + 성경 말씀 + 배경 미디어/스타일 + 프로젝터·자막 바·무대 모니터 통합 예배 송출기</p>
             </div>
             
             <div class="flex flex-wrap gap-3 justify-end mb-4">
@@ -118,6 +119,148 @@
                 </div>
             </div>
 
+            <!-- [v8.0] 통합 송출 — 성경 말씀 · 배경/스타일 · 예배 순서/PPTX -->
+            <div class="bg-cardBg border border-cardBorder rounded-2xl p-6 mb-6 shadow-xl" id="v8-panel">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                    <h3 class="text-accent font-semibold text-lg flex items-center gap-2">
+                        <i class="fa-solid fa-church"></i> 1-C. 통합 송출 — 성경 말씀 · 배경/스타일 · 예배 순서/PPTX <span class="text-[11px] font-bold text-bgDark bg-accent px-1.5 py-0.5 rounded">v8.0</span>
+                    </h3>
+                    <div class="flex flex-wrap gap-2 text-xs" id="v8-tabs">
+                        <button type="button" class="v8-tab is-active" data-v8-tab="bible" id="v8-tab-bible">📖 성경 검색</button>
+                        <button type="button" class="v8-tab" data-v8-tab="media" id="v8-tab-media">🎨 배경·스타일</button>
+                        <button type="button" class="v8-tab" data-v8-tab="service" id="v8-tab-service">🗂 예배 순서·PPTX</button>
+                    </div>
+                </div>
+
+                <!-- 📖 성경 검색 -->
+                <div class="v8-tab-panel" data-v8-panel="bible">
+                    <div class="flex flex-wrap gap-2">
+                        <input id="v8-bible-query" type="text" class="v8-inp flex-1 min-w-[240px]" placeholder="구절 입력: 요 3:16 · 창 1:1-5 · 시 23장 · 고전 13:4-7" autocomplete="off">
+                        <button type="button" id="v8-bible-search" class="bg-accent text-bgDark px-5 py-2.5 rounded-xl font-bold hover:opacity-90 transition text-sm">🔍 검색</button>
+                    </div>
+                    <div id="v8-bible-status" class="text-xs text-gray-400 mt-2 leading-relaxed">개역한글(1961, 저작권 만료 공개 도메인) · 첫 검색 때 전체 성경 데이터를 불러옵니다.</div>
+                    <div id="v8-bible-result-bar" class="flex flex-wrap gap-2 items-center mt-3 text-xs" style="display:none">
+                        <span id="v8-bible-ref" class="text-accent font-bold"></span>
+                        <label class="flex items-center gap-1 text-gray-300">한 슬라이드당
+                            <select id="v8-bible-per-slide" class="v8-inp" style="padding:4px 6px">
+                                <option value="1">1절</option>
+                                <option value="2" selected>2절</option>
+                                <option value="3">3절</option>
+                            </select>
+                        </label>
+                        <label class="flex items-center gap-1 text-gray-300">삽입 위치
+                            <select id="v8-bible-insert-pos" class="v8-inp" style="padding:4px 6px"><option value="end">맨 끝에 추가</option></select>
+                        </label>
+                        <button type="button" id="v8-bible-insert" class="bg-success text-white px-4 py-2 rounded-lg font-bold hover:opacity-90 transition">➕ 예배 순서에 삽입</button>
+                    </div>
+                    <div id="v8-bible-results" class="mt-3 flex flex-col gap-2 max-h-72 overflow-y-auto"></div>
+                    <div class="mt-3 pt-3 border-t border-cardBorder/60 flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
+                        <label class="cursor-pointer text-accent underline">다른 성경 JSON 불러오기<input id="v8-bible-upload" type="file" accept=".json,application/json" class="hidden"></label>
+                        <span>형식: 이 앱의 성경 데이터([{name, chapters}]) 또는 {책명: {장: {절: 본문}}}. 원문을 고치지 않고 그대로 표시합니다.</span>
+                    </div>
+                </div>
+
+                <!-- 🎨 배경·스타일 -->
+                <div class="v8-tab-panel hidden" data-v8-panel="media">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <div>
+                            <div class="text-xs font-bold text-gray-400 mb-1.5">배경 미디어 보관함</div>
+                            <div id="v8-media-drop" class="border-2 border-dashed border-accent bg-cyan-950/5 rounded-xl p-4 text-center cursor-pointer hover:bg-cyan-950/10 transition text-sm">
+                                🎞️ 배경 사진(jpg·png·webp) · 영상(mp4·webm·mov)을 끌어다 놓거나 클릭해 올리세요
+                                <input type="file" id="v8-media-input" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.mov" multiple class="hidden">
+                            </div>
+                            <div class="flex flex-wrap gap-2 mt-2 items-center text-xs">
+                                <input type="color" id="v8-color-picker" value="#101828" title="단색 고르기" class="w-9 h-8 bg-bgDark border border-cardBorder rounded cursor-pointer">
+                                <button type="button" id="v8-btn-add-color" class="bg-cardBg border border-cardBorder text-gray-200 px-3 py-1.5 rounded-lg font-bold hover:border-accent transition">단색 추가</button>
+                                <select id="v8-gradient-preset" class="v8-inp" style="padding:4px 6px">
+                                    <option value="깊은 남색|#0b1220|#1e3a8a|135">깊은 남색 → 파랑</option>
+                                    <option value="새벽 보라|#1e1b4b|#7c3aed|160">새벽 보라</option>
+                                    <option value="노을|#7c2d12|#f59e0b|120">노을 (주황)</option>
+                                    <option value="숲 초록|#052e16|#15803d|135">숲 초록</option>
+                                    <option value="하늘|#0c4a6e|#38bdf8|180">하늘 (파랑)</option>
+                                    <option value="차콜|#111827|#000000|180">차콜 (먹색)</option>
+                                </select>
+                                <button type="button" id="v8-btn-add-gradient" class="bg-cardBg border border-cardBorder text-gray-200 px-3 py-1.5 rounded-lg font-bold hover:border-accent transition">그라데이션 추가</button>
+                            </div>
+                            <div id="v8-media-list" class="grid grid-cols-2 gap-2 mt-3 max-h-64 overflow-y-auto"></div>
+                            <div class="mt-4 pt-3 border-t border-cardBorder/60">
+                                <div class="text-xs font-bold text-gray-400 mb-1.5">곡별 배경 설정 (같은 곡 모든 장에 적용)</div>
+                                <div class="flex flex-wrap gap-2 items-center text-xs">
+                                    <select id="v8-bg-song-select" class="v8-inp flex-1 min-w-[150px]"></select>
+                                    <button type="button" id="v8-btn-bg-clear" class="bg-cardBg border border-cardBorder text-gray-300 px-3 py-2 rounded-lg font-bold hover:border-accent transition">곡 배경 해제</button>
+                                </div>
+                                <div id="v8-bg-song-status" class="text-[11px] text-gray-500 mt-1.5"></div>
+                                <label class="flex items-center gap-2 text-xs mt-2 cursor-pointer select-none">
+                                    <input type="checkbox" id="v8-inherit-toggle" class="w-4 h-4 accent-cyan-400 cursor-pointer">
+                                    <span>새 곡은 이전 곡의 배경을 이어받음</span>
+                                </label>
+                                <p class="text-[11px] text-gray-500 mt-1 leading-relaxed">배경 카드의 「이 곡에 적용」을 누르면 위에서 고른 곡의 모든 장에 적용됩니다. 곡 순서가 바뀌어도 곡 이름을 따라갑니다. 영상은 무한 반복 재생됩니다.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-gray-400 mb-1.5">글자 · 위치 · 외곽선 · 그림자</div>
+                            <div class="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">글자 크기 (1080p 기준 px)</span><input type="number" id="v8-style-fontsize" min="24" max="140" class="v8-inp"></label>
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">곡 제목 크기</span><input type="number" id="v8-style-titlesize" min="12" max="48" class="v8-inp"></label>
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">줄 간격</span><input type="number" id="v8-style-lineheight" min="1" max="2.2" step="0.05" class="v8-inp"></label>
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">글자 두께</span><select id="v8-style-weight" class="v8-inp"><option value="700">굵게 (700)</option><option value="800">매우 굵게 (800)</option><option value="900">아주 굵게 (900)</option></select></label>
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">글자 색</span><input type="color" id="v8-style-color" class="w-full h-8 bg-bgDark border border-cardBorder rounded cursor-pointer"></label>
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">정렬</span><select id="v8-style-align" class="v8-inp"><option value="center">가운데</option><option value="left">왼쪽</option><option value="right">오른쪽</option></select></label>
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">가로 위치 <span id="v8-style-posx-val" class="text-accent font-mono"></span></span><input type="range" id="v8-style-posx" min="5" max="95" class="accent-cyan-400"></label>
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">세로 위치 <span id="v8-style-posy-val" class="text-accent font-mono"></span></span><input type="range" id="v8-style-posy" min="5" max="95" class="accent-cyan-400"></label>
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">글자 폭 <span id="v8-style-maxwidth-val" class="text-accent font-mono"></span></span><input type="range" id="v8-style-maxwidth" min="40" max="100" class="accent-cyan-400"></label>
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">외곽선 두께 <span id="v8-style-outline-val" class="text-accent font-mono"></span></span><input type="range" id="v8-style-outline" min="0" max="16" class="accent-cyan-400"></label>
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">외곽선 색</span><input type="color" id="v8-style-outlinecolor" class="w-full h-8 bg-bgDark border border-cardBorder rounded cursor-pointer"></label>
+                                <label class="flex flex-col gap-1"><span class="text-gray-400">그림자 번짐 <span id="v8-style-shadowblur-val" class="text-accent font-mono"></span></span><input type="range" id="v8-style-shadowblur" min="0" max="60" class="accent-cyan-400"></label>
+                                <label class="flex items-center gap-2 cursor-pointer select-none mt-1"><input type="checkbox" id="v8-style-shadow" class="w-4 h-4 accent-cyan-400"><span>그림자</span></label>
+                                <label class="flex items-center gap-2 cursor-pointer select-none mt-1"><input type="checkbox" id="v8-style-showtitle" class="w-4 h-4 accent-cyan-400"><span>곡 제목·절 표시</span></label>
+                            </div>
+                            <div class="flex items-center justify-between mt-2">
+                                <span class="text-[11px] text-gray-500">바꾸는 즉시 미리보기와 송출 화면에 반영됩니다.</span>
+                                <button type="button" id="v8-style-reset" class="text-[11px] border border-cardBorder text-gray-400 px-2.5 py-1 rounded hover:border-accent transition">기본값 복원</button>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-t border-cardBorder/60 text-xs">
+                                <div class="font-bold text-gray-400 mb-1.5">교회 로고 오버레이</div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <label class="cursor-pointer bg-cardBg border border-cardBorder text-gray-200 px-3 py-1.5 rounded-lg font-bold hover:border-accent transition">로고 이미지 선택<input type="file" id="v8-logo-input" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden"></label>
+                                    <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="v8-logo-enabled" class="w-4 h-4 accent-cyan-400"><span>로고 표시</span></label>
+                                    <button type="button" id="v8-logo-remove" class="text-[11px] border border-cardBorder text-gray-400 px-2.5 py-1 rounded hover:border-danger transition">지우기</button>
+                                    <img id="v8-logo-preview" alt="" class="hidden h-8 w-auto object-contain bg-black/40 rounded px-1">
+                                </div>
+                                <div class="grid grid-cols-2 gap-x-3 gap-y-2 mt-2">
+                                    <label class="flex flex-col gap-1"><span class="text-gray-400">로고 크기 <span id="v8-logo-size-val" class="text-accent font-mono"></span></span><input type="range" id="v8-logo-size" min="30" max="400" class="accent-cyan-400"></label>
+                                    <label class="flex flex-col gap-1"><span class="text-gray-400">불투명도 <span id="v8-logo-opacity-val" class="text-accent font-mono"></span></span><input type="range" id="v8-logo-opacity" min="10" max="100" class="accent-cyan-400"></label>
+                                    <label class="flex flex-col gap-1"><span class="text-gray-400">위치</span><select id="v8-logo-pos" class="v8-inp"><option value="top-left">왼쪽 위</option><option value="top-right">오른쪽 위</option><option value="bottom-left">왼쪽 아래</option><option value="bottom-right">오른쪽 아래</option></select></label>
+                                </div>
+                            </div>
+                            <div class="v8-preview-frame mt-3"><div id="v8-style-preview"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 🗂 예배 순서·PPTX -->
+                <div class="v8-tab-panel hidden" data-v8-panel="service">
+                    <div class="flex flex-wrap gap-2 items-center text-xs">
+                        <select id="v8-service-select" class="v8-inp min-w-[200px]"></select>
+                        <button type="button" id="v8-service-load" class="bg-warning text-bgDark px-4 py-2 rounded-lg font-bold hover:opacity-90 transition">📂 불러오기</button>
+                        <button type="button" id="v8-service-save" class="bg-accent text-bgDark px-4 py-2 rounded-lg font-bold hover:opacity-90 transition">💾 현재 순서 저장</button>
+                    </div>
+                    <div class="flex flex-wrap gap-2 items-center text-xs mt-2">
+                        <input id="v8-service-name" type="text" class="v8-inp min-w-[200px]" placeholder="예배 이름 (예: 송구영신예배)">
+                        <button type="button" id="v8-service-new" class="bg-cardBg border border-cardBorder text-gray-200 px-3 py-2 rounded-lg font-bold hover:border-accent transition">➕ 새 예배 추가</button>
+                        <button type="button" id="v8-service-rename" class="bg-cardBg border border-cardBorder text-gray-300 px-3 py-2 rounded-lg font-bold hover:border-accent transition">✏️ 이름 변경</button>
+                        <button type="button" id="v8-service-delete" class="bg-danger text-white px-3 py-2 rounded-lg font-bold hover:opacity-90 transition">🗑️ 예배 삭제</button>
+                    </div>
+                    <div id="v8-service-status" class="text-xs text-gray-400 mt-2 leading-relaxed"></div>
+                    <p class="text-[11px] text-gray-500 mt-1 leading-relaxed">주일·수요·금요·새벽예배가 기본으로 들어 있습니다. 예배를 불러오면 콘티·슬라이드·곡별 배경이 한꺼번에 복원되고, 불러오거나 저장한 예배는 바뀔 때마다 자동 저장됩니다.</p>
+                    <div class="mt-4 pt-3 border-t border-cardBorder/60 flex flex-wrap items-center gap-3">
+                        <button type="button" id="v8-pptx-export" class="bg-success text-white px-5 py-2.5 rounded-xl font-bold hover:opacity-90 transition disabled:opacity-50 text-sm">📤 PPTX 내보내기 (.pptx)</button>
+                        <span id="v8-pptx-status" class="text-xs text-gray-500">현재 슬라이드를 파워포인트(.pptx) 파일로 저장합니다. (pptxgenjs CDN, 인터넷 필요)</span>
+                    </div>
+                </div>
+            </div>
+
             <div class="border-2 border-dashed border-accent bg-cyan-950/5 rounded-2xl p-10 text-center cursor-pointer hover:bg-cyan-950/10 hover:border-white transition-all duration-300 mb-6" id="drop-zone" onclick="document.getElementById('file-input').click()">
                 <i class="fa-solid fa-file-image text-5xl text-accent mb-3 block" id="upload-icon"></i>
                 <h3 class="text-xl font-bold" id="upload-title">2. 정렬된 악보 슬라이드 이미지들을 선택해 주세요</h3>
@@ -144,6 +287,42 @@
     <!-- [STEP 2] LIVE SCREEN -->
     <div id="live-screen" class="hidden flex-1 bg-black relative justify-center items-center overflow-hidden">
         <img id="slide-view" src="" class="max-w-full max-height-full object-contain">
+
+        <!-- v8.0 통합 송출 무대 (배경 미디어 + 가사/말씀 + 로고 + 매크로) -->
+        <div id="v8-live-stage" class="hidden"></div>
+        <div id="v8-live-toolbar" class="hidden">
+            <div class="v8-tb-group">
+                <span class="v8-tb-label">송출 창</span>
+                <button type="button" id="v8-btn-projector" class="v8-tb-btn">📺 프로젝터</button>
+                <button type="button" id="v8-btn-lower" class="v8-tb-btn">📝 자막 바</button>
+                <button type="button" id="v8-btn-stage" class="v8-tb-btn">🎬 무대 모니터</button>
+            </div>
+            <div class="v8-tb-group">
+                <span class="v8-tb-label">매크로</span>
+                <button type="button" id="v8-btn-blackout" class="v8-tb-btn">⬛ 검은 화면</button>
+                <button type="button" id="v8-btn-clear" class="v8-tb-btn">👁 텍스트 숨김</button>
+                <button type="button" id="v8-btn-logo" class="v8-tb-btn">⛪ 로고 화면</button>
+            </div>
+            <div class="v8-tb-group">
+                <span class="v8-tb-label">카운트다운</span>
+                <select id="v8-countdown-minutes" title="카운트다운 시간(분)">
+                    <option value="1">1분</option>
+                    <option value="3">3분</option>
+                    <option value="5">5분</option>
+                    <option value="10">10분</option>
+                    <option value="15">15분</option>
+                    <option value="20">20분</option>
+                    <option value="30">30분</option>
+                </select>
+                <select id="v8-countdown-ends" title="0:00 도달 시 동작">
+                    <option value="first-slide">0:00 → 첫 슬라이드</option>
+                    <option value="message">0:00 → '예배를 시작합니다' 유지</option>
+                </select>
+                <button type="button" id="v8-btn-countdown" class="v8-tb-btn">⏱ 시작</button>
+                <button type="button" id="v8-btn-countdown-reset" class="v8-tb-btn">↺ 리셋</button>
+                <span id="v8-countdown-readout" class="v8-tb-readout">05:00</span>
+            </div>
+        </div>
         
         <div id="monitor" class="absolute top-6 right-6 w-80 bg-cardBg/85 border border-cardBorder rounded-2xl p-5 backdrop-blur-xl z-10 shadow-2xl">
             <div class="font-bold text-sm pb-2 border-b border-cardBorder mb-3 flex justify-between items-center">
@@ -1081,6 +1260,8 @@
         async function processUploadedFiles(files) {
             toggleCompactDropzone(true);
             const startIdx = slidesData.length;
+            // v8.0: 성경 말씀 슬라이드(kind==='bible')는 콘티 곡 순번에서 제외합니다.
+            let songOffset = slidesData.filter(s => s && s.kind !== 'bible').length;
             const derivedLyricsList = fetchOnlineLyricsForConti();
             for (let i = 0; i < files.length; i++) {
                 const globalIdx = startIdx + i;
@@ -1089,7 +1270,7 @@
                     r.onload = (e) => resolve(e.target.result);
                     r.readAsDataURL(files[i]);
                 });
-                let matchedTemplate = derivedLyricsList[globalIdx] || { songTitle: "", verse: "", text: "가사를 입력하세요." };
+                let matchedTemplate = derivedLyricsList[songOffset + i] || { songTitle: "", verse: "", text: "가사를 입력하세요." };
                 slidesData.push({
                     index: globalIdx, fileUrl: base64Str, rawText: matchedTemplate.text,
                     songTitle: matchedTemplate.songTitle, verseLabel: matchedTemplate.verse, isManual: false
@@ -1139,7 +1320,9 @@
         document.getElementById('btn-add-manual').addEventListener('click', () => {
             toggleCompactDropzone(true);
             const i = slidesData.length;
-            const initialSong = slidesData[i - 1]?.songTitle || "새 찬양곡";
+            let prevSongSlide = null;
+            for (let k = slidesData.length - 1; k >= 0; k--) { if (slidesData[k] && slidesData[k].kind !== 'bible') { prevSongSlide = slidesData[k]; break; } }
+            const initialSong = prevSongSlide?.songTitle || "새 찬양곡";
             const initialVerse = "1절"; const initialText = "여기에 새 가사 내용을 입력하세요.";
             const generatedUrl = drawTextSlide(initialSong, initialVerse, initialText);
             slidesData.push({
@@ -1424,9 +1607,13 @@
                     songTitle: document.getElementById(`sg-${i}`) ? document.getElementById(`sg-${i}`).value : s.songTitle,
                     verseLabel: document.getElementById(`at-${i}`) ? document.getElementById(`at-${i}`).value : s.verseLabel,
                     rawText: document.getElementById(`ly-${i}`) ? document.getElementById(`ly-${i}`).value : s.rawText,
-                    fileUrl: s.fileUrl,
-                    isManual: s.isManual
-                }))
+                    fileUrl: s.isManual ? '' : s.fileUrl,
+                    isManual: s.isManual,
+                    kind: s.kind || 'song',
+                    bibleRef: s.bibleRef || null,
+                    bgId: s.bgId || null
+                })),
+                v8: (window.AutoSlideV8 && typeof window.AutoSlideV8.exportState === 'function') ? window.AutoSlideV8.exportState() : null
             };
             localStorage.setItem('praise_master_pro_v7', JSON.stringify(configData));
             showNotification("현재 슬라이드 및 가사 정보가 LocalStorage에 저장되었습니다.", "success");
@@ -1438,9 +1625,11 @@
             const configData = JSON.parse(raw);
             document.getElementById('conti-input').value = configData.contiInput;
             slidesData = configData.slides.map((s, i) => ({
-                index: i, fileUrl: s.fileUrl, rawText: s.rawText, songTitle: s.songTitle, verseLabel: s.verseLabel, isManual: s.isManual
+                index: i, fileUrl: (s.fileUrl || (s.isManual ? drawTextSlide(s.songTitle, s.verseLabel, s.rawText || '') : '')), rawText: s.rawText, songTitle: s.songTitle, verseLabel: s.verseLabel, isManual: s.isManual,
+                kind: s.kind || 'song', bibleRef: s.bibleRef || null, bgId: s.bgId || null
             }));
             toggleCompactDropzone(true); rebuildReviewArea();
+            if (configData.v8 && window.AutoSlideV8 && typeof window.AutoSlideV8.importState === 'function') { try { window.AutoSlideV8.importState(configData.v8); } catch (err) { console.warn('v8 상태 복원 오류:', err); } }
             showNotification("이전 프로젝트 백업 정보 복구에 성공했습니다!", "success");
         }
 
@@ -1458,13 +1647,17 @@
                     songTitle: document.getElementById(`sg-${i}`) ? document.getElementById(`sg-${i}`).value : s.songTitle,
                     verseLabel: document.getElementById(`at-${i}`) ? document.getElementById(`at-${i}`).value : s.verseLabel,
                     rawText: document.getElementById(`ly-${i}`) ? document.getElementById(`ly-${i}`).value : s.rawText,
-                    fileUrl: b64,
-                    isManual: s.isManual
+                    fileUrl: s.isManual ? '' : b64,
+                    isManual: s.isManual,
+                    kind: s.kind || 'song',
+                    bibleRef: s.bibleRef || null,
+                    bgId: s.bgId || null
                 });
             }
             const dataStr = JSON.stringify({
                 contiInput: document.getElementById('conti-input').value,
-                slides: packagedSlides
+                slides: packagedSlides,
+                v8: (window.AutoSlideV8 && typeof window.AutoSlideV8.exportState === 'function') ? window.AutoSlideV8.exportState() : null
             });
             const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
             const exportFileDefaultName = '찬양세트리스트_' + new Date().toISOString().slice(0,10) + '.praise';
@@ -1485,9 +1678,11 @@
                     if(!parsed.slides || !parsed.hasOwnProperty('contiInput')) { throw new Error("포맷 불일치"); }
                     document.getElementById('conti-input').value = parsed.contiInput;
                     slidesData = parsed.slides.map((s, i) => ({
-                        index: i, fileUrl: s.fileUrl, rawText: s.rawText, songTitle: s.songTitle, verseLabel: s.verseLabel, isManual: s.isManual
+                        index: i, fileUrl: (s.fileUrl || (s.isManual ? drawTextSlide(s.songTitle, s.verseLabel, s.rawText || '') : '')), rawText: s.rawText, songTitle: s.songTitle, verseLabel: s.verseLabel, isManual: s.isManual,
+                        kind: s.kind || 'song', bibleRef: s.bibleRef || null, bgId: s.bgId || null
                     }));
                     toggleCompactDropzone(true); rebuildReviewArea();
+                    if (parsed.v8 && window.AutoSlideV8 && typeof window.AutoSlideV8.importState === 'function') { try { window.AutoSlideV8.importState(parsed.v8); } catch (err) { console.warn('v8 상태 복원 오류:', err); } }
                     showNotification(".praise 아카이브 파일로부터 악보와 가사를 완벽하게 복구했습니다!", "success");
                 } catch(err) {
                     showNotification("올바른 .praise 프로젝트 파일이 아닙니다.", "danger");
@@ -1555,6 +1750,8 @@
                 updateBeatOnlyButton();
                 startBeatDetection();
             }
+            // v8.0 통합 송출 화면 연결
+            try { if (window.AutoSlideV8 && typeof window.AutoSlideV8.onLaunch === 'function') window.AutoSlideV8.onLaunch(); } catch (err) { console.warn('v8 onLaunch 오류:', err); }
         }
 
         function updateSlide(index) {
@@ -1587,6 +1784,8 @@
             document.getElementById('next-trigger').innerText = slidesData[currentIndex].lastWord || "-";
             renderSetlist();
             if (lyricsDrawer.classList.contains('active')) updateFullLyricsView();
+            // v8.0: 무대 화면·송출 창·무대 모니터에 현재 상태를 알립니다.
+            try { if (window.AutoSlideV8 && typeof window.AutoSlideV8.onSlideChange === 'function') window.AutoSlideV8.onSlideChange(currentIndex); } catch (err) { console.warn('v8 onSlideChange 오류:', err); }
         }
 
         function renderSetlist() {
@@ -2252,6 +2451,8 @@
 
 
         btnProjector.addEventListener('click', () => {
+            // v8.0: 배경·로고·매크로를 지원하는 회중 프로젝터 창으로 연결합니다.
+            if (window.AutoSlideV8 && typeof window.AutoSlideV8.openProjector === 'function') { window.AutoSlideV8.openProjector(); return; }
             projectorWindow = window.open('', 'P', 'width=1280,height=720');
             if (!projectorWindow) { showNotification("브라우저 팝업 차단을 해제해 주세요.", "warning"); return; }
             projectorWindow.document.write(`<html><head><title>프로젝터 듀얼 미러링 스크린</title><style>body { margin: 0; background: #000; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; } img { width: 100vw; height: 100vh; object-fit: fill; }</style></head><body><img id="p-img" src="${slidesData[currentIndex].fileUrl}"></body></html>`);
@@ -2271,8 +2472,11 @@
         function syncLyricsWithConti() {
             if (slidesData.length === 0) return;
             const derivedLyricsList = fetchOnlineLyricsForConti();
+            let songIdx = 0;
             slidesData.forEach((slide, idx) => {
-                const matched = derivedLyricsList[idx];
+                // v8.0: 성경 말씀 슬라이드는 콘티 동기화에서 건드리지 않습니다.
+                if (slide && slide.kind === 'bible') return;
+                const matched = derivedLyricsList[songIdx++];
                 if (matched) {
                     slide.songTitle = matched.songTitle; slide.verseLabel = matched.verse; slide.rawText = matched.text;
                     if (document.getElementById(`sg-${idx}`)) document.getElementById(`sg-${idx}`).value = matched.songTitle;
@@ -2421,5 +2625,14 @@
             get lastJumpInfo() { return lastJumpInfo; }
         };
     </script>
+
+    <!-- v8.0 통합 송출 모듈 (순수 웹 표준, Electron 패키징 시 그대로 재사용) -->
+    <script src="js/v8/core.js"></script>
+    <script src="js/v8/state.js"></script>
+    <script src="js/v8/media.js"></script>
+    <script src="js/v8/bible.js"></script>
+    <script src="js/v8/render.js"></script>
+    <script src="js/v8/windows.js"></script>
+    <script src="js/v8/ui.js"></script>
 </body>
 </html>

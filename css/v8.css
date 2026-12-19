@@ -1,0 +1,199 @@
+/* ===========================================================
+   AI Praise Master Pro v8.0 — 통합 송출 UI 스타일
+   =========================================================== */
+
+/* --- 설정 화면 v8 패널 --- */
+.v8-tab {
+    font-size: 12px; font-weight: 700; padding: 6px 13px; border-radius: 999px;
+    border: 1px solid #1e293b; background: #0b1220; color: #94a3b8; cursor: pointer;
+    transition: all .15s ease;
+}
+.v8-tab:hover { border-color: #38bdf8; color: #e2e8f0; }
+.v8-tab.is-active { background: #38bdf8; color: #090d16; border-color: #38bdf8; }
+.v8-tab-panel.hidden { display: none; }
+
+.v8-inp {
+    background: #090d16; border: 1px solid #1e293b; color: #f8fafc; border-radius: 8px;
+    padding: 7px 10px; font-size: 13px; outline: none;
+}
+.v8-inp:focus { border-color: #38bdf8; }
+select.v8-inp { cursor: pointer; }
+
+.v8-bible-row {
+    display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px;
+    border: 1px solid #1e293b; border-radius: 8px; background: #0b1220;
+    cursor: pointer; font-size: 13px; line-height: 1.55;
+}
+.v8-bible-row:hover { border-color: #38bdf8; }
+.v8-bible-row input { margin-top: 3px; accent-color: #38bdf8; }
+.v8-bible-num { color: #eab308; font-weight: 800; min-width: 22px; text-align: right; flex: none; }
+.v8-bible-text { color: #e2e8f0; }
+
+#v8-media-drop.is-drag { border-color: #ffffff; background: rgba(56, 189, 248, 0.12); }
+.v8-media-card {
+    display: flex; flex-direction: column; background: #0b1220; border: 1px solid #1e293b;
+    border-radius: 10px; overflow: hidden; position: relative;
+}
+.v8-media-card.is-assigned { border-color: #38bdf8; box-shadow: 0 0 0 1px #38bdf8 inset; }
+.v8-media-thumb {
+    position: relative; height: 64px; background: #000; display: flex;
+    align-items: center; justify-content: center; overflow: hidden;
+}
+.v8-media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v8-media-play {
+    position: absolute; bottom: 4px; right: 4px; background: rgba(0, 0, 0, 0.75);
+    color: #38bdf8; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+}
+.v8-media-info { padding: 5px 7px 0; }
+.v8-media-name { font-size: 11px; font-weight: 700; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v8-media-kind { font-size: 10px; color: #64748b; }
+.v8-media-actions { display: flex; gap: 4px; padding: 5px 7px 7px; }
+.v8-media-apply { flex: 1; font-size: 10px; font-weight: 700; background: #10b981; color: #fff; border: none; border-radius: 5px; padding: 4px 4px; cursor: pointer; }
+.v8-media-apply:hover { opacity: .9; }
+.v8-media-del { font-size: 10px; font-weight: 700; background: #7f1d1d; color: #fecaca; border: none; border-radius: 5px; padding: 4px 7px; cursor: pointer; }
+
+.v8-preview-frame { width: 100%; aspect-ratio: 16 / 9; border: 1px solid #1e293b; border-radius: 10px; overflow: hidden; background: #000; }
+#v8-style-preview { width: 100%; height: 100%; }
+
+/* --- 라이브 화면 v8 무대 --- */
+#v8-live-stage { position: absolute; inset: 0; z-index: 1; }
+#v8-live-stage .v8-title { display: none; } /* 운영 화면에서는 툴바와 겹치지 않게 곡 제목을 모니터에만 표시 */
+#v8-live-stage.hidden { display: none; }
+#v8-live-toolbar {
+    position: absolute; top: 14px; left: 14px; z-index: 20;
+    display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 380px);
+}
+#v8-live-toolbar.hidden { display: none; }
+.v8-tb-group {
+    display: flex; align-items: center; gap: 6px; background: rgba(19, 27, 46, 0.9);
+    border: 1px solid #1e293b; border-radius: 12px; padding: 6px 8px;
+    backdrop-filter: blur(8px);
+}
+.v8-tb-label { font-size: 10px; font-weight: 700; color: #94a3b8; letter-spacing: .04em; white-space: nowrap; }
+.v8-tb-btn {
+    font-size: 12px; font-weight: 700; color: #e2e8f0; background: #0b1220;
+    border: 1px solid #1e293b; border-radius: 8px; padding: 5px 9px; cursor: pointer; white-space: nowrap;
+}
+.v8-tb-btn:hover { border-color: #38bdf8; }
+.v8-tb-btn.is-active { background: #eab308; color: #090d16; border-color: #eab308; }
+.v8-tb-group select {
+    background: #0b1220; border: 1px solid #1e293b; color: #e2e8f0; border-radius: 8px;
+    font-size: 11px; padding: 4px 6px; outline: none;
+}
+.v8-tb-readout { font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 13px; color: #38bdf8; min-width: 44px; text-align: center; }
+
+/* --- 무대 렌더러 (라이브 · 미리보기 · 프로젝터 공용) --- */
+.v8-stage {
+    position: relative; width: 100%; height: 100%; overflow: hidden; background: #000;
+    container-type: size; font-family: var(--v8-fam, 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif);
+    user-select: none;
+}
+.v8-bg-layer { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.v8-bg-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.v8-content-layer { position: absolute; inset: 0; }
+.v8-title {
+    position: absolute; top: 3.2%; left: 5%; right: 5%; text-align: center;
+    font-size: calc(var(--v8-ts) * 1cqw / 19.2); font-weight: 700; color: var(--v8-color);
+    opacity: .85; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: 0 calc(0.2cqw) calc(0.7cqw) rgba(0, 0, 0, 0.85);
+}
+.v8-image-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.v8-slide-img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.v8-textblock {
+    position: absolute; left: calc(var(--v8-px) * 1%); top: calc(var(--v8-py) * 1%);
+    transform: translate(-50%, -50%); width: calc(var(--v8-mw) * 1%); text-align: var(--v8-align);
+}
+.v8-text {
+    display: flex; flex-direction: column; color: var(--v8-color);
+    font-size: calc(var(--v8-fs) * 1cqw / 19.2); font-weight: var(--v8-fw); line-height: var(--v8-lh);
+    -webkit-text-stroke: calc(var(--v8-ow) * 1cqw / 19.2) var(--v8-oc);
+    paint-order: stroke fill;
+    text-shadow: 0 calc(0.25cqw) calc(var(--v8-blur) * 1cqw / 19.2) var(--v8-sc);
+}
+.v8-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.v8-logo {
+    position: absolute; z-index: 6; height: calc(var(--v8-logo-size, 110) * 1cqw / 19.2); width: auto;
+    max-width: 38%; object-fit: contain; opacity: var(--v8-logo-opacity, 0.9); pointer-events: none;
+}
+.v8-logo.pos-top-left { top: 3%; left: 3%; }
+.v8-logo.pos-top-right { top: 3%; right: 3%; }
+.v8-logo.pos-bottom-left { bottom: 3%; left: 3%; }
+.v8-logo.pos-bottom-right { bottom: 3%; right: 3%; }
+.v8-macro-layer { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.v8-countdown {
+    display: none; position: absolute; inset: 0; background: #000; color: #fff;
+    flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqw;
+}
+.v8-cd-label { font-size: 4.4cqw; font-weight: 700; color: #94a3b8; letter-spacing: .10em; }
+.v8-cd-time {
+    font-size: 25cqw; font-weight: 800; line-height: 1; letter-spacing: .02em;
+    font-family: ui-monospace, Menlo, Consolas, monospace; color: #f8fafc;
+    text-shadow: 0 0 3cqw rgba(56, 189, 248, 0.45);
+}
+.v8-cd-msg { font-size: 9.5cqw; font-weight: 800; color: #38bdf8; text-align: center; text-shadow: 0 0 3cqw rgba(56, 189, 248, 0.35); }
+.v8-logoscreen {
+    display: none; position: absolute; inset: 0; background: #000; align-items: center; justify-content: center;
+}
+.v8-logoscreen-img { max-width: 55%; max-height: 55%; object-fit: contain; }
+.v8-logoscreen-empty { color: #64748b; font-size: 4cqw; font-weight: 700; }
+
+/* --- 팝업 창 공통 --- */
+html:has(body.v8-popup), body.v8-popup { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; }
+body.v8-popup { background: #000; }
+body.v8-popup-projector #v8-popup-root { width: 100vw; height: 100vh; }
+.v8-hidden { display: none !important; }
+
+/* --- 방송 자막 바 --- */
+body.v8-popup-lower { background: #00b140; font-family: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif; }
+body.v8-popup-lower.v8-lower-bg-green { background: #00b140; }
+body.v8-popup-lower.v8-lower-bg-black { background: #000000; }
+body.v8-popup-lower.v8-lower-bg-transparent { background: transparent; }
+.v8-lower { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.v8-lower-aux { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 10px 20px; box-sizing: border-box; }
+.v8-lower-bar {
+    display: flex; align-items: center; gap: 18px; background: rgba(0, 0, 0, 0.84);
+    padding: 14px 26px; box-sizing: border-box; min-height: 46%; width: 100%;
+}
+.v8-lower-label {
+    color: #38bdf8; font-weight: 700; font-size: clamp(11px, 1.4vw, 19px); white-space: nowrap;
+    padding-right: 14px; border-right: 1px solid rgba(255, 255, 255, 0.28); max-width: 24%;
+    overflow: hidden; text-overflow: ellipsis; flex: none;
+}
+.v8-lower-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.v8-lower-line {
+    color: #ffffff; font-weight: 800; font-size: clamp(18px, 3.5vw, 48px); line-height: 1.26;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: 0 1px 0 #000, 0 -1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+.v8-lower-cd { display: flex; align-items: baseline; gap: 16px; color: #ffffff; font-weight: 800; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85); }
+.v8-lower-cd-label { font-size: clamp(15px, 2.2vw, 30px); color: #cbd5e1; }
+.v8-lower-cd-time { font-size: clamp(26px, 5vw, 64px); font-family: ui-monospace, Menlo, monospace; }
+.v8-lower-msg { color: #ffffff; font-size: clamp(26px, 5vw, 68px); font-weight: 800; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); text-align: center; }
+.v8-lower-logo { max-height: 78%; max-width: 55%; object-fit: contain; }
+
+/* --- 무대 모니터 --- */
+body.v8-popup-stage { background: #05070c; color: #f8fafc; font-family: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif; }
+.v8-monitor { display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; padding: 14px 18px; gap: 10px; }
+.v8-mon-head { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #1e293b; padding-bottom: 8px; }
+.v8-mon-title { font-weight: 800; color: #38bdf8; font-size: 16px; white-space: nowrap; }
+.v8-mon-state { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+.v8-badge { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #0f172a; color: #94a3b8; border: 1px solid #1e293b; white-space: nowrap; }
+.v8-badge-on { background: #eab308; color: #090d16; border-color: #eab308; }
+.v8-mon-clock { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; color: #cbd5e1; }
+.v8-mon-main { flex: 1; display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; min-height: 0; }
+.v8-mon-current { background: #0f172a; border: 1px solid #1e293b; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.v8-mon-song { color: #38bdf8; font-weight: 800; font-size: 15px; margin-bottom: 8px; }
+.v8-mon-lyrics { flex: 1; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.v8-mon-line { font-size: clamp(17px, 3.2vw, 34px); font-weight: 800; line-height: 1.36; white-space: pre-wrap; overflow-wrap: anywhere; }
+.v8-mon-cd { margin-top: 8px; color: #eab308; font-weight: 800; font-size: 17px; }
+.v8-mon-side { background: #0b1220; border: 1px dashed #334155; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.v8-mon-side-label { font-size: 11px; color: #94a3b8; font-weight: 700; letter-spacing: .06em; margin-bottom: 6px; }
+.v8-mon-next { flex: 1; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.v8-mon-next-line { font-size: clamp(12px, 1.9vw, 20px); font-weight: 600; color: #cbd5e1; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
+.v8-mon-foot { border-top: 1px solid #1e293b; padding-top: 8px; }
+.v8-mon-progress { height: 6px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-bottom: 6px; }
+.v8-mon-progress-bar { height: 100%; width: 0; background: linear-gradient(90deg, #38bdf8, #10b981); transition: width .2s; }
+.v8-mon-meta { display: flex; gap: 14px; font-size: 12px; color: #94a3b8; align-items: center; flex-wrap: wrap; }
+.v8-mon-count { font-family: ui-monospace, Menlo, monospace; color: #38bdf8; font-weight: 800; }
+.v8-mon-hint { margin-left: auto; font-size: 10px; opacity: .65; }
+.v8-empty { color: #64748b !important; font-weight: 600; }

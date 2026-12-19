@@ -1,0 +1,624 @@
+{
+  "total": 56,
+  "passed": 56,
+  "failed": [],
+  "results": [
+    {
+      "name": "문법-인라인 스크립트",
+      "ok": true,
+      "detail": {
+        "blocks": [
+          565,
+          118026
+        ]
+      }
+    },
+    {
+      "name": "문법-js/v8 모듈",
+      "ok": true,
+      "detail": {
+        "files": [
+          "bible.js",
+          "core.js",
+          "media.js",
+          "popup.js",
+          "render.js",
+          "state.js",
+          "ui.js",
+          "windows.js"
+        ]
+      }
+    },
+    {
+      "name": "성경-데이터 66권 · 절 수",
+      "ok": true,
+      "detail": {
+        "books": 66,
+        "verses": 31103,
+        "empty": 0
+      }
+    },
+    {
+      "name": "성경-출처·라이선스 표기",
+      "ok": true,
+      "detail": {
+        "header": "/*!\n * 성경전서 개역한글판 (1961) — 대한성서공회\n * 저작재산권 보호기간 만료(퍼블릭 도메인)로 저작권료 없이 사용할 수 있으며,\n * 성명표시권·동일성유지권을 존중해 원문을 고치지 않고 그대로 수록했습니다.\n * 디지털 본문 출처: thiagobodruk/bible (https://github.com/thiagobodruk/bible) json/ko_krv.json\n * 구조·포맷 라이선스: MIT License (Copyright (c) 2024"
+      }
+    },
+    {
+      "name": "성경-핵심 구절 원문 일치",
+      "ok": true,
+      "detail": {
+        "bad": []
+      }
+    },
+    {
+      "name": "성경-약어 «요 3:16»",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "book": "요한복음",
+        "ch": 3,
+        "n": 1,
+        "first": "하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라",
+        "last": "하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라",
+        "label": "요 3:16",
+        "clamped": false
+      }
+    },
+    {
+      "name": "성경-«요한복음 3장 16절» · «요3:16»",
+      "ok": true,
+      "detail": {
+        "long": "요한복음",
+        "nospace": true
+      }
+    },
+    {
+      "name": "성경-«창 1:1-5» 범위",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "book": "창세기",
+        "ch": 1,
+        "n": 5,
+        "first": "태초에 하나님이 천지를 창조하시니라",
+        "last": "빛을 낮이라 칭하시고 어두움을 밤이라 칭하시니라 저녁이 되며 아침이 되니 이는 첫째 날이니라",
+        "label": "창 1:1-5",
+        "clamped": false
+      }
+    },
+    {
+      "name": "성경-«시 23장» 장 전체",
+      "ok": true,
+      "detail": {
+        "n": 6,
+        "label": "시 23:1-6"
+      }
+    },
+    {
+      "name": "성경-«시편 23:1-6» · «시 23:1»",
+      "ok": true,
+      "detail": {
+        "b": "시 23:1-6",
+        "c": "시 23:1"
+      }
+    },
+    {
+      "name": "성경-«고전 13:4-7» · «롬 8:28» · «계 22:21»",
+      "ok": true,
+      "detail": {
+        "gocheon": "고전 13:4-7",
+        "rom": "롬 8:28",
+        "gye": "계 22:21"
+      }
+    },
+    {
+      "name": "성경-잘못된 입력 오류 처리",
+      "ok": true,
+      "detail": {
+        "b1": "구절을 입력해 주세요. 예: 요 3:16 · 창 1:1-5 · 시 23장",
+        "b3": "창세기은(는) 1~50장까지 있습니다.",
+        "b4": "창세기 1장은 31절까지 있습니다."
+      }
+    },
+    {
+      "name": "성경-범위 보정(장 끝 · 거꾸로 범위 · 너무 넓은 범위 거부)",
+      "ok": true,
+      "detail": {
+        "clamp": 31,
+        "clamped": true,
+        "swapped": 3,
+        "tooWide": "한 번에 너무 넓은 범위입니다. 절 범위를 줄여 주세요."
+      }
+    },
+    {
+      "name": "성경-66권 약어 전부 자기 책으로",
+      "ok": true,
+      "detail": {
+        "ok": 66,
+        "bad": []
+      }
+    },
+    {
+      "name": "성경슬라이드-1절씩 5장 · 제목/절표기/원문",
+      "ok": true,
+      "detail": {
+        "n": 5,
+        "label0": "창 1:1",
+        "raw0": "1 태초에 하나님이 천지를 창조하시니라",
+        "kind": "bible",
+        "title": "성경봉독 · 창세기 1장",
+        "manual": true,
+        "ref": {
+          "bookIndex": 0,
+          "bookName": "창세기",
+          "short": "창",
+          "chapter": 1,
+          "verseStart": 1,
+          "verseEnd": 1
+        }
+      }
+    },
+    {
+      "name": "성경슬라이드-kind=bible · songTitle · isManual",
+      "ok": true,
+      "detail": {
+        "kind": "bible",
+        "title": "성경봉독 · 창세기 1장"
+      }
+    },
+    {
+      "name": "성경슬라이드-2절씩 3장 (마지막 1절) · 절 범위 라벨",
+      "ok": true,
+      "detail": {
+        "n": 3,
+        "l0": "창 1:1-2",
+        "lLast": "창 1:5",
+        "raw0n": 2,
+        "lastLine": "5 빛을 낮이라 칭하시고 어두움을 밤이라 칭하시니라 저녁이 되며 아침이 되니 이는 첫째 날이니라"
+      }
+    },
+    {
+      "name": "성경슬라이드-3절씩 2장 · perSlide 상한 3",
+      "ok": true,
+      "detail": {
+        "s3": 2,
+        "s9": 2
+      }
+    },
+    {
+      "name": "성경슬라이드-선택 절만(16,18) 순서 유지",
+      "ok": true,
+      "detail": {
+        "n": 2,
+        "l0": "요 3:16",
+        "l1": "요 3:18",
+        "t0": "16 하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니"
+      }
+    },
+    {
+      "name": "성경데이터-사용자 JSON 여러 형식",
+      "ok": true,
+      "detail": {
+        "n1": true,
+        "n1v": 25,
+        "n2": true,
+        "n2v": 25,
+        "n3": false,
+        "n4": true
+      }
+    },
+    {
+      "name": "스타일-기본값",
+      "ok": true,
+      "detail": {
+        "fontSize": 56,
+        "lineHeight": 1.32,
+        "posX": 50,
+        "posY": 52,
+        "outlineWidth": 4
+      }
+    },
+    {
+      "name": "스타일-범위·색 정규화",
+      "ok": true,
+      "detail": {
+        "fontSize": 140,
+        "titleSize": 12,
+        "lineHeight": 2.2,
+        "fontWeight": 800,
+        "color": "#ffffff",
+        "align": "center",
+        "posX": 5,
+        "posY": 95,
+        "maxWidth": 40,
+        "outlineWidth": 16,
+        "outlineColor": "#000000",
+        "shadow": false,
+        "shadowBlur": 60,
+        "shadowColor": "#000000",
+        "showTitle": false,
+        "fontFamily": "'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif"
+      }
+    },
+    {
+      "name": "스타일-정상값 유지",
+      "ok": true,
+      "detail": {
+        "fontSize": 72,
+        "titleSize": 22,
+        "lineHeight": 1.32,
+        "fontWeight": 800,
+        "color": "#ff00aa",
+        "align": "left",
+        "posX": 30,
+        "posY": 52,
+        "maxWidth": 86,
+        "outlineWidth": 4,
+        "outlineColor": "#000000",
+        "shadow": true,
+        "shadowBlur": 14,
+        "shadowColor": "#000000",
+        "showTitle": true,
+        "fontFamily": "'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif"
+      }
+    },
+    {
+      "name": "배경-곡 지정(A)이 곡A 두 장에",
+      "ok": true,
+      "detail": [
+        {
+          "bgId": "bgA",
+          "source": "song"
+        },
+        {
+          "bgId": "bgA",
+          "source": "song"
+        }
+      ]
+    },
+    {
+      "name": "배경-이어받기 ON: 새 곡 B·C가 앞 곡 배경 이어받음",
+      "ok": true,
+      "detail": [
+        {
+          "bgId": "bgA",
+          "source": "inherit"
+        },
+        {
+          "bgId": "bgA",
+          "source": "inherit"
+        },
+        {
+          "bgId": "bgA",
+          "source": "inherit"
+        }
+      ]
+    },
+    {
+      "name": "배경-곡마다 지정하면 그 곡은 자기 배경",
+      "ok": true,
+      "detail": [
+        {
+          "bgId": "bgB",
+          "source": "song"
+        },
+        {
+          "bgId": "bgB",
+          "source": "song"
+        },
+        {
+          "bgId": "bgB",
+          "source": "inherit"
+        }
+      ]
+    },
+    {
+      "name": "배경-이어받기 OFF: 지정 없는 곡은 기본",
+      "ok": true,
+      "detail": [
+        {
+          "bgId": null,
+          "source": "default"
+        },
+        {
+          "bgId": null,
+          "source": "default"
+        },
+        {
+          "bgId": null,
+          "source": "default"
+        }
+      ]
+    },
+    {
+      "name": "배경-슬라이드 자체 지정이 최우선",
+      "ok": true,
+      "detail": {
+        "bgId": "bgX",
+        "source": "slide"
+      }
+    },
+    {
+      "name": "배경-기본 배경 설정 반영",
+      "ok": true,
+      "detail": {
+        "bgId": "solid-black",
+        "source": "default"
+      }
+    },
+    {
+      "name": "배경-디스크립터(단색·기본·영상) · CSS",
+      "ok": true,
+      "detail": {
+        "d1": "color",
+        "d2": "default-dark",
+        "d3": "video"
+      }
+    },
+    {
+      "name": "카운트다운-표시 형식 MM:SS",
+      "ok": true,
+      "detail": [
+        "05:00",
+        "01:05",
+        "00:09",
+        "00:00",
+        "01:00"
+      ]
+    },
+    {
+      "name": "카운트다운-시작·1초 감소·일시정지",
+      "ok": true,
+      "detail": {
+        "run1": {
+          "running": true,
+          "rem": 300
+        },
+        "rem2": 299,
+        "paused": 299
+      }
+    },
+    {
+      "name": "카운트다운-0:00 도달 → first-slide 모드면 슬라이드로",
+      "ok": true,
+      "detail": {
+        "z": {
+          "changed": true,
+          "reachedZero": true,
+          "remainingSec": 0
+        },
+        "mode": "slide"
+      }
+    },
+    {
+      "name": "카운트다운-0:00 도달 → message 모드면 메시지 화면 유지",
+      "ok": true,
+      "detail": {
+        "mode": "countdown",
+        "zero": true,
+        "label": "00:00",
+        "msg": "예배를 시작합니다"
+      }
+    },
+    {
+      "name": "카운트다운-리셋",
+      "ok": true,
+      "detail": {
+        "running": false,
+        "finished": false,
+        "rem": 300,
+        "hold": false
+      }
+    },
+    {
+      "name": "매크로-우선순위(Blackout > 카운트다운 > 로고 > 슬라이드)",
+      "ok": true,
+      "detail": {
+        "mode": "blackout"
+      }
+    },
+    {
+      "name": "매크로-Clear: 모드 slide 유지 · 텍스트만 숨김",
+      "ok": true,
+      "detail": {
+        "mode": "slide",
+        "showText": false,
+        "clear": true,
+        "bg": "bgA"
+      }
+    },
+    {
+      "name": "매크로-로고 화면",
+      "ok": true,
+      "detail": {
+        "mode": "logo",
+        "showText": false
+      }
+    },
+    {
+      "name": "무대 모델-현재/다음/배경/진행률",
+      "ok": true,
+      "detail": {
+        "mode": "slide",
+        "showText": true,
+        "bg": "bgB",
+        "bgSource": "song",
+        "next": "b2",
+        "meta": {
+          "index": 2,
+          "total": 5,
+          "progressPercent": 42,
+          "songTitle": "곡B",
+          "nextSongTitle": "곡B"
+        }
+      }
+    },
+    {
+      "name": "하단 자막-2줄 제한",
+      "ok": true,
+      "detail": {
+        "lt1": [
+          "한 줄만"
+        ],
+        "lt2": [
+          "첫째 줄",
+          "둘째 줄"
+        ],
+        "lt4": [
+          "1",
+          "2 3 4"
+        ]
+      }
+    },
+    {
+      "name": "예배 순서-기본 4개(주일·수요·금요·새벽)",
+      "ok": true,
+      "detail": [
+        "주일예배",
+        "수요예배",
+        "금요예배",
+        "새벽예배"
+      ]
+    },
+    {
+      "name": "예배 순서-저장 슬라이드에서 런타임 필드 제거",
+      "ok": true,
+      "detail": {
+        "fileUrl": "",
+        "rawText": "가사",
+        "songTitle": "곡A",
+        "verseLabel": "1절",
+        "isManual": true,
+        "kind": "bible",
+        "bibleRef": {
+          "bookIndex": 42,
+          "chapter": 3,
+          "verseStart": 16,
+          "verseEnd": 16
+        },
+        "bgId": "bgA"
+      }
+    },
+    {
+      "name": "예배 순서-JSON 왕복(이름·콘티·슬라이드·곡별 배경)",
+      "ok": true,
+      "detail": {
+        "count": 5,
+        "name": "송구영신예배"
+      }
+    },
+    {
+      "name": "예배 순서-이름 변경·삭제·잘못된 저장값",
+      "ok": true,
+      "detail": {
+        "ren": "부활절 새벽",
+        "removed": true
+      }
+    },
+    {
+      "name": "PPTX-계획(텍스트·악보이미지·말씀)",
+      "ok": true,
+      "detail": {
+        "n": 3,
+        "p0bg": "image",
+        "p1text": false
+      }
+    },
+    {
+      "name": "PPTX-배경 이어받기·글꼴 pt 변환·로고",
+      "ok": true,
+      "detail": {
+        "fs": 28,
+        "p1": "video",
+        "ni": "gradient"
+      }
+    },
+    {
+      "name": "PPTX-px→pt (1920px=13.333in)",
+      "ok": true,
+      "detail": {
+        "pt": 28
+      }
+    },
+    {
+      "name": "v8 모듈 로드·AutoSlideV8 API",
+      "ok": true,
+      "detail": {
+        "version": "8.0.0",
+        "hasCore": true,
+        "hasBible": true,
+        "snapMode": "slide",
+        "snapBg": "default-dark",
+        "before": 56,
+        "after": 64,
+        "restored": 64,
+        "modeBlack": "blackout",
+        "expHasStyle": true,
+        "storyKey": false
+      }
+    },
+    {
+      "name": "스모크-스타일 변경 → 스냅샷 반영 · 내보내기/가져오기",
+      "ok": true,
+      "detail": {
+        "before": 56,
+        "after": 64,
+        "restored": 64
+      }
+    },
+    {
+      "name": "스모크-매크로 Blackout → 스냅샷 모드",
+      "ok": true,
+      "detail": {
+        "mode": "blackout"
+      }
+    },
+    {
+      "name": "UI-요소 id 전부 존재",
+      "ok": true,
+      "detail": {
+        "total": 66,
+        "missing": []
+      }
+    },
+    {
+      "name": "UI-v8 스크립트 연결 순서",
+      "ok": true,
+      "detail": {
+        "found": [
+          "js/v8/core.js",
+          "js/v8/state.js",
+          "js/v8/media.js",
+          "js/v8/bible.js",
+          "js/v8/render.js",
+          "js/v8/windows.js",
+          "js/v8/ui.js"
+        ]
+      }
+    },
+    {
+      "name": "UI-CSS 연결 · 버전 표기",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "연결-pptxgenjs CDN · BroadcastChannel · 훅",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "보존-v7.7 기능 문자열 유지",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "저작권-THE STUDIO 코드·데이터 미사용",
+      "ok": true,
+      "detail": {
+        "bad": []
+      }
+    }
+  ]
+}
