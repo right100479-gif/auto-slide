@@ -115,8 +115,9 @@ THE STUDIO에서만 예배 슬라이드를 만들고, auto-slide는 브리지로
 - **쓰는 순서** — ① THE STUDIO에서 리모컨 켜고 4자리 PIN 확인 → ② 브리지(Exe/Bat) 실행 → ③ auto-slide의 **🔌 THE STUDIO 연동** 탭에서 PIN 입력 → **[연결 및 슬라이드 가져오기]** → **[실시간 연동 송출 ON]**. 자세한 안내는 [`bridge/README.md`](bridge/README.md).
 - **가져오기** — 브리지가 THE STUDIO `/api/workspace`(또는 `내 문서\THE STUDIO\wps-workspace.json`)를 읽어 곡·절·가사 텍스트를 정규화합니다. 가사가 빈 슬라이드(배경 시작 등)는 건너뛰고, 각 슬라이드는 THE STUDIO 송출 번호(`studioIndex`)를 기억합니다.
 - **넘기기** — 송출 ON 상태에서 장이 바뀌면 브리지 `/remote/command` → THE STUDIO 리모컨 `/api/remote/cmd` 로 `goto <송출 번호>` 를 보냅니다. 같은 장 중복 전송·다시 가져오기 중 전송을 막아 무한 루프가 없습니다. 토큰이 바뀌면 저장한 PIN으로 한 번 자동 재로그인합니다.
+- **다시 가져오기** — 보던 장이 새 목록에 없으면(auto studioIndex 소실 → 같은 가사 대조도 실패) 첫 장으로 튀지 않고, 라이브 화면과 THE STUDIO 장을 그대로 유지한 채(goto 미전송) 운영자에게 장 재선택을 안내합니다.
 - **자동 동기화** — 켜 두면 3초 간격으로 THE STUDIO 변경을 확인해 바뀐 경우에만 다시 반영하고 현재 장을 유지합니다.
-- **보안** — 브리지는 127.0.0.1에만 열리고, 응답 헤더는 `Access-Control-Allow-Origin: *` + `Access-Control-Allow-Private-Network: true`, 실제 요청은 GitHub Pages(`https://right100479-gif.github.io`)·로컬 페이지·`file://` Origin만 허용합니다. PIN·토큰은 브리지 메모리와 브라우저 탭 세션(`sessionStorage`)에만 있습니다.
+- **보안(v7.9)** — 브리지는 127.0.0.1에만 열립니다. 허용된 Origin(GitHub Pages `https://right100479-gif.github.io`, `--allow-origin` 으로 명시한 Origin만)에만 응답하고, Origin 없는 요청·`null`(`file://`)·임의 localhost 포트는 403입니다. CORS는 `*` 대신 검증된 요청 Origin만 반사(`Vary: Origin`). 허용된 Origin 페이지가 `POST /session` 으로 받은 로컬 세션 토큰을 모든 요청에 `X-Bridge-Token` 헤더로 보내야 합니다. 리모컨 지정 포트는 47616~47620만 허용합니다. PIN·토큰은 브리지 메모리와 브라우저 탭 세션(`sessionStorage`)에만 있습니다.
 - **저작권** — THE STUDIO의 실행 파일·코드는 수정·복제·재배포하지 않습니다. 브리지는 THE STUDIO가 스스로 제공하는 로컬 HTTP API(작업 데이터·리모컨)를 호출하는 상호운용 도구이며, 요구된 데이터 스키마와 API 파라미터만 사용합니다.
 
 ## 파일 구조 (Electron 패키징 대비)
@@ -157,7 +158,8 @@ data/bible-krv.js     개역한글 66권 31,103절 (퍼블릭 도메인, 출처 
 
 - 기존 v7.6·v7.7: `synth_audio.py` → `run_all.py` → `headless_sim.py` → `nav_eval.py` (실제 음원 없이 27/27, 실제 찬양 파일을 주면 29/29)
 - v8.0: `python3 v8_eval.py` (QuickJS 단위 58/58) · `python3 v8_browser_test.py` (Playwright headless Chromium 통합 43/43)
-- THE STUDIO 연동(v8.0 확장): `python3 bridge_test.py` (가짜 THE STUDIO 47615·47616 + 임시 wps-workspace.json, 브리지 HTTP 45/45) · `python3 bridge_browser_test.py` (실제 웹앱 + 진짜 브리지 Playwright 통합 29/29)
+- THE STUDIO 연동(v8.0 확장): `python3 bridge_test.py` (가짜 THE STUDIO 47615·47616 + 임시 wps-workspace.json, 브리지 HTTP 63/63) · `python3 bridge_browser_test.py` (실제 웹앱 + 진짜 브리지 Playwright 통합 29/29)
+- v7.8·v7.9 자동 넘김·점프·가사 인식: `python3 user_scenarios_test.py` (24/24) · `python3 audit_top5_test.py` (2026-12-26 점검 Top 5 회귀 44/44)
 
 ## 참고
 

@@ -106,12 +106,14 @@ def main():
             s.close()
 
     bridge_port = 47625 if port_free(47625) else bt.free_port()
-    proc, bridge_url = bt.start_bridge(bridge_port, studio.main_port, wsfile)
 
+    # 테스트 페이지는 http://127.0.0.1:<빈 포트> 에서 열리므로, 이 Origin만 브리지에 명시적으로 허용합니다(v7.9 Origin 검사).
     httpd = ThreadingServer(('127.0.0.1', 0), functools.partial(QuietHandler, directory=ROOT))
     port = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     URL = 'http://127.0.0.1:%d/index.html' % port
+
+    proc, bridge_url = bt.start_bridge(bridge_port, studio.main_port, wsfile, extra_args=['--allow-origin', 'http://127.0.0.1:%d' % port])
     console_errors, page_errors = [], []
 
     try:
