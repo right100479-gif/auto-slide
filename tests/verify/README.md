@@ -288,3 +288,22 @@ python3 user_scenarios_test.py   # 시나리오 1·2·3 → results_user_scenari
 - `v8_browser_test.py`: **43/43 PASS** (콘솔 에러 0)
 - `bridge_test.py`: **45/45 PASS**
 - `bridge_browser_test.py`: **29/29 PASS** (THE STUDIO 연동 송출 · 콘솔 에러 0)
+
+---
+
+# v7.9 자동 넘김 안전 수정 — 2026-12-26 정밀 점검 Top 5 (PR 브랜치 `fix/audit-top5-2026-12-26`)
+
+2026-12-26 정밀 점검 보고서의 Top 5 항목을 최소·안전 수정하고, 회귀 시험을 추가했습니다.
+
+```bash
+python3 audit_top5_test.py        # index.html + js/v8/bridge.js QuickJS 회귀 → results_audit_top5.json (44/44 PASS)
+python3 user_scenarios_test.py    # v7.8 시나리오(+3-4b 진행률 70% 미만 차단) → 24/24 PASS
+python3 bridge_test.py            # Origin·CORS·세션 토큰·포트 범위(47616~47620) 포함 → 63/63 PASS
+python3 bridge_browser_test.py    # 실제 브리지 + Playwright (테스트 페이지 Origin은 --allow-origin) → 29/29 PASS
+```
+
+- **2. 가져오기 후 라이브 첫 장 이동** — `applyImportedSlides()`가 일치 실패를 `null`로 구분. `studioIndex`가 사라지면 같은 가사 대조로 fallback하고, 그래도 못 찾으면 라이브 화면·THE STUDIO 장을 유지(`updateSlide`/`goto` 미전송)하고 재선택 안내(토스트·상태문·배지 `장 재선택 필요`)를 띄웁니다. 운영자가 장을 다시 고르면 상태가 풀립니다.
+- **3. 0.80 첫 가사 점프의 70% 가드 우회** — 명시적 절 지시(`jumpToVerse`)와 가사 기반 자동 점프(`detectSpeechJump`)를 분리. 강한 발성·가사 한 줄 그대로(97%+)의 뚜렷한 신호는 기존대로 허용하되, 첫 가사 추정 이동은 ① 현재 장 진행률 ≥ 70% ② 최근 1.5초 발화 ③ 차순위(다른 가사) 후보와 margin ≥ 0.06 을 모두 만족해야 합니다. `scoreLyricSegment`의 2글자 조각 포함률은 순서·반복 횟수를 보는 `orderedBigramCoverage`로 바꿨습니다.
+- **4. 가사 진행률 stale로 박자 넘김 정체** — `isSttLyricsStale()` 추가(진행률 > 0 + `STT_STALE_MS`=12초 새 발화 없음). 70% 이상이면 stale일 때 `isSttLyricsActive()`를 풀어 박자 자동 넘김이 이어지게 하고 1회 안내합니다. **70% 미만은 기존 70% 가드를 그대로 유지**(박자 대기, 카운터에 `인식 끊김` 표시).
+- **5. 음성 인식 재시작·UI 불일치** — `sttRestartTimer`·`sttSessionId` 보관(중지 시 `clearTimeout`, 늦은 콜백 무시), 오류별 처리(권한 거부·장치 없음 = 즉시 중지, `network`·`start()` 예외 = 백오프 0.5→1→2→4초 · 최대 4회), `setMicState()` 단일 헬퍼로 `isListening`·마이크 표시·버튼 일치.
+- **1. 브리지 신뢰 경계** — `bridge/the_studio_bridge.py`: Origin 없는 요청·`null`·허용 안 된 localhost 포트 403, CORS는 검증된 Origin만 반사 + `Vary: Origin`, `POST /session` 세션 토큰(`X-Bridge-Token`)을 `/session` 외 모든 요청에 요구, `/remote/connect` 지정 포트는 47616~47620만. `js/v8/bridge.js`가 토큰 발급·401 재발급 1회를 자동 처리합니다.

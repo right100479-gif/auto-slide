@@ -6,11 +6,16 @@
 같은 PC 안에서 이어 줍니다.
 
   [auto-slide 웹앱]  ── HTTP ──▶  이 브리지 (127.0.0.1:47625)  ── HTTP ──▶  THE STUDIO
+   · POST /session          허용된 Origin 페이지에 로컬 세션 토큰 발급(이후 모든 요청에 X-Bridge-Token 헤더)
    · GET  /status           브리지·THE STUDIO·리모컨 상태
    · GET  /workspace        THE STUDIO의 현재 예배 순서/가사 슬라이드를 정규화해 전달
-   · POST /remote/connect   {pin, host?, port?}  THE STUDIO 리모컨에 PIN 로그인 → 토큰 보관
+   · POST /remote/connect   {pin, host?, port?}  THE STUDIO 리모컨에 PIN 로그인 → 토큰 보관 (port는 47616~47620만)
    · POST /remote/command   {action, index}      next/prev/goto/blackout/clear/logo/output 전달
    · POST /remote/disconnect
+
+보안(v7.9): Origin 검사는 GitHub Pages(https://right100479-gif.github.io)와 --allow-origin 으로
+명시한 Origin만 허용합니다. Origin 없는 요청·Origin: null(file://)·임의 localhost 포트는 403입니다.
+CORS는 '*' 대신 검증된 요청 Origin만 반사하고, /session 을 제외한 모든 요청에 세션 토큰을 요구합니다.
 
 THE STUDIO는 수정·복제하지 않습니다. 이 브리지는 THE STUDIO가 스스로 제공하는 로컬 HTTP
 API(작업 데이터 /api/workspace 또는 내 문서\\THE STUDIO\\wps-workspace.json, 리모컨
@@ -24,9 +29,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import socket
 import sys
 import threading
@@ -60,6 +67,18 @@ ALLOWED_ORIGINS = (
     "https://right100479-gif.github.io",
     "http://right100479-gif.github.io",
 )
+# v7.9 보안: Origin이 없는 요청·Origin: null(file://)·임의 localhost 포트를 차단합니다.
+# 로컬 페이지(예: http://127.0.0.1:8080)는 --allow-origin 으로 명시적으로만 허용합니다.
+LOCAL_ORIGIN_HOSTS = ("127.0.0.1", "localhost", "::1")
+DEFAULT_LOCAL_PORTS = (DEFAULT_PORT,)
+# v7.9 보안: 브라우저 페이지는 먼저 POST /session 으로 이 브리지의 세션 토큰을 받고,
+# 모든 요청에 X-Bridge-Token 헤더로 그 토큰을 보내야 합니다.
+SESSION_HEADER = "X-Bridge-Token"
+SESSION_TTL_SEC = 12 * 3600
+ALLOWED_CORS_HEADERS = "Content-Type, Accept, X-Requested-With, X-Remote-Token, X-Bridge-Token"
+# THE STUDIO 리모컨 포트(47616~47620) 밖으로는 PIN을 보내지 않습니다.
+REMOTE_PORT_MIN = min(REMOTE_PORT_RANGE)
+REMOTE_PORT_MAX = max(REMOTE_PORT_RANGE)
 
 # 로컬 호스트 요청에 시스템 프록시가 끼어들지 않게 한다.
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -332,9 +351,22 @@ class Bridge(object):
         self.studio_port = args.studio_port
         self.workspace_arg = args.workspace
         self.origin_check = not args.no_origin_check
-        self.extra_origins = tuple(args.allow_origin or [])
+        self.extra_origins = tuple(str(o).strip().rstrip("/") for o in (args.allow_origin or []) if str(o).strip())
+        # 허용할 로컬 페이지 포트: 브리지 자신의 포트 + --allow-origin 으로 명시한 loopback Origin의 포트
+        local_ports = set(DEFAULT_LOCAL_PORTS) | {int(self.port)}
+        for origin in self.extra_origins:
+            try:
+                u = urllib.parse.urlparse(origin)
+                if u.scheme in ("http", "https") and (u.hostname or "").lower() in LOCAL_ORIGIN_HOSTS:
+                    port = u.port or (443 if u.scheme == "https" else 80)
+                    local_ports.add(int(port))
+            except Exception:
+                pass
+        self.local_ports = frozenset(local_ports)
         self.started_at = time.time()
         self.lock = threading.Lock()
+        self.session_token = secrets.token_urlsafe(32)
+        self.session_issued_at = time.time()
         self.remote = {
             "connected": False,
             "host": None,
@@ -491,9 +523,21 @@ class Bridge(object):
 
         if port not in (None, "", 0):
             try:
-                ports = [int(port)]
+                if isinstance(port, bool):
+                    raise ValueError("bool")
+                port_num = int(port)
             except Exception:
                 return 400, {"ok": False, "connected": False, "error": "invalid_port"}
+            if port_num < REMOTE_PORT_MIN or port_num > REMOTE_PORT_MAX:
+                # v7.9 보안: 지정 포트를 THE STUDIO 리모컨 범위(47616~47620)로 제한해
+                # PIN이 다른 로컬 서비스로 전송되지 않게 합니다.
+                return 400, {
+                    "ok": False,
+                    "connected": False,
+                    "error": "port_not_allowed",
+                    "message": "리모컨 포트는 THE STUDIO 리모컨 범위(%d~%d) 안에서만 지정할 수 있습니다." % (REMOTE_PORT_MIN, REMOTE_PORT_MAX),
+                }
+            ports = [port_num]
         else:
             ports = list(REMOTE_PORT_RANGE)
 
@@ -633,23 +677,63 @@ class Bridge(object):
                 "lastError": r.get("lastError"),
             },
             "originCheck": self.origin_check,
+            "auth": {"type": "session", "header": SESSION_HEADER, "ttlSec": SESSION_TTL_SEC},
         }
 
+    # ---- 세션 인증 ---------------------------------------------------------
+    def issue_session(self):
+        """허용된 Origin 페이지에 로컬 세션 토큰을 발급합니다(만료됐으면 새로 발급)."""
+        with self.lock:
+            if (not self.session_token) or (time.time() - self.session_issued_at) > SESSION_TTL_SEC:
+                self.session_token = secrets.token_urlsafe(32)
+                self.session_issued_at = time.time()
+            return self.session_token, max(0, int(SESSION_TTL_SEC - (time.time() - self.session_issued_at)))
+
+    def session_valid(self, token):
+        if not token:
+            return False
+        with self.lock:
+            if (time.time() - self.session_issued_at) > SESSION_TTL_SEC:
+                return False
+            return hmac.compare_digest(str(token), self.session_token)
+
+    # ---- Origin 검사 -------------------------------------------------------
     def origin_allowed(self, origin):
-        if not self.origin_check or not origin:
+        if not self.origin_check:
             return True
-        if origin == "null" or origin in ALLOWED_ORIGINS or origin in self.extra_origins:
+        if not origin:
+            return False  # Origin 헤더가 없는 요청 차단(브라우저가 아닌 임의 클라이언트·리다이렉트)
+        origin = str(origin).strip()
+        if origin in self.extra_origins:
+            return True  # --allow-origin 으로 명시한 Origin만 예외
+        if origin == "null":
+            return False  # file:// · data: · sandbox 등
+        if origin in ALLOWED_ORIGINS:
             return True
         try:
             u = urllib.parse.urlparse(origin)
         except Exception:
             return False
-        if u.scheme not in ("http", "https"):
+        if u.scheme not in ("http", "https") or not u.hostname:
+            return False
+        if u.path not in ("", "/") or u.query or u.fragment or u.username or u.password:
             return False
         host = (u.hostname or "").lower()
-        if host in ("127.0.0.1", "localhost", "::1"):
-            return True
+        if host in LOCAL_ORIGIN_HOSTS:
+            try:
+                port = u.port or (443 if u.scheme == "https" else 80)
+            except ValueError:
+                return False
+            return port in self.local_ports
         return False
+
+    def allowed_cors_origin(self, origin):
+        """CORS 헤더에 되돌려 줄 Origin. 허용된 Origin만 반사하고 나머지는 None."""
+        if not self.origin_check:
+            return (str(origin).strip() if origin else None)
+        if origin and self.origin_allowed(origin):
+            return str(origin).strip()
+        return None
 
 
 class BridgeHandler(BaseHTTPRequestHandler):
@@ -659,11 +743,15 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
     # ---- 응답 헬퍼 ------------------------------------------------------
     def _cors_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, X-Requested-With, X-Remote-Token")
-        self.send_header("Access-Control-Allow-Private-Network", "true")
-        self.send_header("Access-Control-Max-Age", "600")
+        # v7.9 보안: '*' 대신 검증된 요청 Origin만 되돌려 주고 Vary: Origin 을 붙입니다.
+        origin = self.headers.get("Origin")
+        allowed = self.bridge.allowed_cors_origin(origin) if self.bridge else None
+        if allowed:
+            self.send_header("Access-Control-Allow-Origin", allowed)
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", ALLOWED_CORS_HEADERS)
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+            self.send_header("Access-Control-Max-Age", "600")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Vary", "Origin")
 
@@ -709,6 +797,11 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
     # ---- 라우팅 ---------------------------------------------------------
     def do_OPTIONS(self):  # noqa: N802
+        # v7.9: preflight도 일반 요청과 같은 Origin 검사를 합니다(허용되지 않은 Origin → 403).
+        origin = self.headers.get("Origin")
+        if not self.bridge.origin_allowed(origin):
+            self._send_json(403, {"ok": False, "error": "origin_not_allowed", "message": "허용되지 않은 페이지에서 보낸 요청입니다."})
+            return
         self._send_preflight()
 
     def do_HEAD(self):  # noqa: N802
@@ -731,6 +824,18 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._send_json(403, {"ok": False, "error": "origin_not_allowed", "message": "허용되지 않은 페이지에서 보낸 요청입니다."})
             return
 
+        # v7.9: 허용된 Origin 페이지에 로컬 세션 토큰을 발급합니다(상태 변경 없음).
+        if path == "/session" and method == "POST":
+            self._read_json_body()   # 본문이 있으면 비워 둔다(HTTP keep-alive)
+            token, expires = b.issue_session()
+            self._send_json(200, {"ok": True, "token": token, "header": SESSION_HEADER, "expiresInSec": expires})
+            return
+
+        # v7.9: /session 을 제외한 모든 요청은 X-Bridge-Token 세션 토큰이 있어야 합니다.
+        if not b.session_valid(self.headers.get(SESSION_HEADER)):
+            self._send_json(401, {"ok": False, "error": "session_required", "message": "브리지 세션이 없거나 만료되었습니다. auto-slide 앱에서 다시 연결해 주세요."})
+            return
+
         if path == "/" or path == "/health":
             self._send_json(
                 200,
@@ -738,7 +843,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     "ok": True,
                     "name": BRIDGE_NAME,
                     "version": VERSION,
-                    "endpoints": ["/status", "/workspace", "/remote/connect", "/remote/command", "/remote/disconnect"],
+                    "endpoints": ["/session", "/status", "/workspace", "/remote/connect", "/remote/command", "/remote/disconnect"],
                 },
             )
             return
@@ -796,7 +901,7 @@ def parse_args(argv=None):
     ap.add_argument("--studio-port", type=int, default=int(os.environ.get("THE_STUDIO_PORT", DEFAULT_STUDIO_PORT)), help="THE STUDIO 로컬 API 포트(기본 47615)")
     ap.add_argument("--workspace", default=os.environ.get("THE_STUDIO_WORKSPACE", ""), help="wps-workspace.json 파일 또는 그 폴더(기본 자동 탐색)")
     ap.add_argument("--no-origin-check", action="store_true", help="Origin 허용 목록 검사를 끕니다(모든 페이지 허용 · 권장하지 않음)")
-    ap.add_argument("--allow-origin", action="append", default=[], help="허용할 Origin 추가(여러 번 사용 가능)")
+    ap.add_argument("--allow-origin", action="append", default=[], help="허용할 Origin 추가(여러 번 사용 가능 · 예: http://127.0.0.1:8080)")
     ap.add_argument("--version", action="store_true", help="버전만 출력하고 종료")
     return ap.parse_args(argv)
 
@@ -822,7 +927,8 @@ def main(argv=None):
     print(" 브리지 주소 : http://%s:%d" % (args.host, args.port))
     print(" THE STUDIO  : http://%s:%d (작업 API)" % (STUDIO_HOST, args.studio_port))
     print(" 작업 파일   : %s" % bridge.resolve_workspace_file())
-    print(" Origin 검사 : %s" % ("켜짐 (GitHub Pages · 로컬 페이지 · 파일)" if bridge.origin_check else "꺼짐(권장하지 않음)"))
+    print(" Origin 검사 : %s" % ("켜짐 (GitHub Pages · --allow-origin 으로 지정한 Origin만)" if bridge.origin_check else "꺼짐(권장하지 않음)"))
+    print(" 세션 인증   : 켜짐 (POST /session 토큰 · 헤더 %s)" % SESSION_HEADER)
     print(" 종료        : 이 창에서 Ctrl+C")
     print("-" * 62)
     print(" 1) THE STUDIO에서 리모컨을 켜고 PIN 4자리를 확인하세요.")

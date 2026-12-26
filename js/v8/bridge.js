@@ -42,9 +42,12 @@
         used: false,
         initing: false,
         launchWrapped: false,
-        manualNote: ''
+        manualNote: '',
+        sessionToken: '',
+        importUnmatched: false
     };
     var sendChain = Promise.resolve();
+    var sessionPromise = null;
 
     /* ----------------------------------------------------------------
      * 공통 도우미
@@ -93,13 +96,14 @@
     }
 
     /* ----------------------------------------------------------------
-     * 브리지 HTTP 호출
+     * 브리지 HTTP 호출 (v7.9: 세션 토큰 인증)
      * ---------------------------------------------------------------- */
-    function api(path, opts) {
+    function fetchJson(path, opts, token) {
         opts = opts || {};
         var ctrl = null, timer = null;
         try { if (typeof root.AbortController === 'function') ctrl = new root.AbortController(); } catch (e) { ctrl = null; }
         var init = { method: opts.method || 'GET', headers: { 'Accept': 'application/json' }, cache: 'no-store' };
+        if (token) init.headers['X-Bridge-Token'] = token;
         if (opts.body !== undefined) {
             init.headers['Content-Type'] = 'application/json';
             init.body = JSON.stringify(opts.body);
@@ -122,6 +126,44 @@
         });
     }
 
+    // 브리지는 허용된 Origin 페이지에만 로컬 세션 토큰(POST /session)을 발급하고,
+    // /session 을 제외한 모든 요청에 X-Bridge-Token 헤더를 요구합니다.
+    // 토큰은 이 탭 메모리에만 두고 저장하지 않습니다(브리지가 재시작되면 401 → 자동 재발급 1회).
+    function issueSession() {
+        if (sessionPromise) return sessionPromise;
+        sessionPromise = fetchJson('/session', { method: 'POST', body: {}, timeout: 3000 }, '').then(function (r) {
+            sessionPromise = null;
+            if (r.ok && r.data && r.data.token) {
+                st.sessionToken = String(r.data.token);
+                return st.sessionToken;
+            }
+            st.sessionToken = '';
+            return '';
+        }, function () { sessionPromise = null; return ''; });
+        return sessionPromise;
+    }
+
+    function api(path, opts) {
+        opts = opts || {};
+        var attempt = function (token) {
+            return fetchJson(path, opts, token).then(function (r) {
+                if (r.status === 401 && r.data && r.data.error === 'session_required' && !opts._retriedSession) {
+                    st.sessionToken = '';
+                    return issueSession().then(function (tok) {
+                        if (!tok) return r;
+                        var o2 = {};
+                        for (var k in opts) o2[k] = opts[k];
+                        o2._retriedSession = true;
+                        return api(path, o2);
+                    });
+                }
+                return r;
+            });
+        };
+        if (st.sessionToken) return attempt(st.sessionToken);
+        return issueSession().then(function (tok) { return attempt(tok); });
+    }
+
     /* ----------------------------------------------------------------
      * 상태 배지 · 안내문
      * ---------------------------------------------------------------- */
@@ -129,7 +171,7 @@
         if (!st.used) return { cls: 'off', text: '⚪ 미연결' };
         if (!st.bridgeOk) return { cls: 'err', text: '🔴 브리지 연결 안 됨' };
         if (!st.remote) return { cls: 'warn', text: '🟠 브리지 연결됨 · 리모컨 미연결' };
-        return { cls: 'ok', text: '🟢 연결됨 · 리모컨 :' + st.remotePort + (st.output ? ' · 송출 ON' : '') };
+        return { cls: 'ok', text: '🟢 연결됨 · 리모컨 :' + st.remotePort + (st.output ? ' · 송출 ON' : '') + (st.importUnmatched ? ' · 장 재선택 필요' : '') };
     }
     function composeStatus() {
         if (!st.used) return '아직 연결하지 않았습니다. THE STUDIO에서 리모컨을 켜고 PIN 4자리를 입력한 뒤 [연결 및 슬라이드 가져오기]를 누르세요.';
@@ -222,6 +264,9 @@
         });
 
         st.suppress = true;
+        var live = liveVisible();
+        var target = null;      // v7.9: 일치 실패를 null 로 구분합니다(예전에는 0 으로 남아 첫 장으로 이동).
+        var keptCurrent = false;
         try {
             slidesData.length = 0;
             for (var k = 0; k < built.length; k++) slidesData.push(built[k]);
@@ -229,16 +274,34 @@
             if (typeof rebuildReviewArea === 'function') rebuildReviewArea();
             else if (typeof checkAndClassifySlides === 'function') checkAndClassifySlides();
 
-            // 지금 보던 장 유지: 같은 THE STUDIO 번호 → 같은 가사 → 첫 장
-            var target = 0;
+            // 지금 보던 장 유지: ① 같은 THE STUDIO 번호 → ② 같은 가사(텍스트 대조 fallback)
             if (curStudio != null) {
                 for (var i = 0; i < built.length; i++) { if (built[i].studioIndex === curStudio) { target = i; break; } }
-            } else if (curText) {
+            }
+            if (target === null && curText) {
                 for (var j = 0; j < built.length; j++) { if (built[j].rawText === curText) { target = j; break; } }
             }
-            if (liveVisible()) { try { updateSlide(target); } catch (e) { /* noop */ } }
-            try { if (root.AutoSlideV8 && typeof root.AutoSlideV8.refresh === 'function') root.AutoSlideV8.refresh(); } catch (e) { /* noop */ }
-            try { if (root.AutoSlideV8State && typeof root.AutoSlideV8State.emit === 'function') root.AutoSlideV8State.emit('change'); } catch (e) { /* noop */ }
+
+            if (live) {
+                if (target !== null) {
+                    try { updateSlide(target); } catch (e) { /* noop */ }
+                } else if (curStudio != null || curText) {
+                    // v7.9: 보던 장이 새 목록에 없으면 라이브 화면과 THE STUDIO 장을 그대로 유지(goto 미전송)하고
+                    // 운영자가 직접 장을 다시 선택하도록 안내합니다.
+                    keptCurrent = true;
+                    st.importUnmatched = true;
+                    st.manualNote = '지금 송출 중인 장을 새 목록에서 찾지 못해 화면을 유지합니다 — 원하는 장을 직접 선택해 주세요';
+                    if (typeof cancelPendingAdvance === 'function') { try { cancelPendingAdvance(); } catch (e) { /* noop */ } }
+                } else {
+                    try { updateSlide(0); } catch (e) { /* noop */ }
+                }
+            }
+            if (!keptCurrent) {
+                st.importUnmatched = false;
+                if (st.manualNote && st.manualNote.indexOf('지금 송출 중인 장') === 0) st.manualNote = '';
+                try { if (root.AutoSlideV8 && typeof root.AutoSlideV8.refresh === 'function') root.AutoSlideV8.refresh(); } catch (e) { /* noop */ }
+                try { if (root.AutoSlideV8State && typeof root.AutoSlideV8State.emit === 'function') root.AutoSlideV8State.emit('change'); } catch (e) { /* noop */ }
+            }
         } finally {
             st.suppress = false;
         }
@@ -248,14 +311,19 @@
         var skipped = Math.max(0, (data.totalSlides || built.length) - built.length);
         var msg = 'THE STUDIO [' + (st.lastService || '예배') + ']에서 곡 ' + songs + '개 · 슬라이드 ' + built.length + '장을 가져왔습니다'
             + (skipped > 0 ? ' (가사 없는 ' + skipped + '장 제외)' : '') + '.';
-        notify((reason === 'auto' ? 'THE STUDIO 변경 감지 — ' : '') + msg, 'success');
-        refreshStatusText();
-
-        // 라이브 + 송출 ON 이면 현재 장으로 THE STUDIO를 맞춘다.
-        if (liveVisible() && st.output && st.remote) {
-            var now = slidesData[getIndex()];
-            if (now && now.studioIndex != null) sendCommand('goto', now.studioIndex, { force: true });
+        if (keptCurrent) {
+            notify((reason === 'auto' ? 'THE STUDIO 변경 감지 — ' : '') + msg
+                + ' 다만 지금 보던 장을 새 목록에서 찾지 못해 화면과 THE STUDIO 장을 그대로 유지했습니다. 원하는 장을 직접 선택해 주세요.', 'warning');
+        } else {
+            notify((reason === 'auto' ? 'THE STUDIO 변경 감지 — ' : '') + msg, 'success');
+            // 라이브 + 송출 ON 이면 현재 장으로 THE STUDIO를 맞춘다.
+            if (liveVisible() && st.output && st.remote) {
+                var now = slidesData[getIndex()];
+                if (now && now.studioIndex != null) sendCommand('goto', now.studioIndex, { force: true });
+            }
         }
+        refreshStatusText();
+        updateBadge();
     }
 
     function importWorkspace(reason) {
@@ -342,6 +410,13 @@
 
     function onSlideChange(index) {
         if (st.suppress) return;
+        if (st.importUnmatched) {
+            // 운영자가 새 목록에서 장을 다시 선택하면 '재선택 필요' 상태를 풉니다.
+            st.importUnmatched = false;
+            if (st.manualNote && st.manualNote.indexOf('지금 송출 중인 장') === 0) st.manualNote = '';
+            refreshStatusText();
+            updateBadge();
+        }
         var slides = getSlides();
         var i = (typeof index === 'number') ? index : getIndex();
         var slide = slides[i];

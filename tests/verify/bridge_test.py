@@ -40,6 +40,8 @@ BAT = os.path.join(BRIDGE_DIR, 'THE_STUDIO_자동넘김_브리지.bat')
 RESULTS = []
 FAILS = []
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+DEFAULT_ORIGIN = 'https://right100479-gif.github.io'
+SESSION_TOKEN = None   # start_bridge() 가 POST /session 으로 받아 둔 세션 토큰
 
 
 def check(name, ok, detail=None):
@@ -57,13 +59,24 @@ def free_port():
     return port
 
 
-def req(url, method='GET', body=None, headers=None, timeout=5.0):
+def req(url, method='GET', body=None, headers=None, timeout=5.0, auth=True):
     data = json.dumps(body).encode('utf-8') if body is not None else None
     hdrs = {'Accept': 'application/json'}
     if data is not None:
         hdrs['Content-Type'] = 'application/json'
+    if auth:
+        hdrs['Origin'] = DEFAULT_ORIGIN
+        if SESSION_TOKEN:
+            hdrs['X-Bridge-Token'] = SESSION_TOKEN
     if headers:
-        hdrs.update(headers)
+        for k, v in headers.items():
+            if v is None:
+                # 같은 이름(대소문자 무시)의 기본 헤더를 지웁니다(Origin·토큰 없음 시험용).
+                for hk in list(hdrs.keys()):
+                    if hk.lower() == k.lower():
+                        del hdrs[hk]
+            else:
+                hdrs[k] = v
     r = urllib.request.Request(url, data=data, method=method, headers=hdrs)
     try:
         with OPENER.open(r, timeout=timeout) as res:
@@ -136,6 +149,7 @@ class MockStudio(object):
         self.salt = 'test-salt'
         self.token = self._token()
         self.commands = []
+        self.main_requests = []
         self.failed = 0
         self.locked_until = 0
         self.main = None
@@ -177,6 +191,7 @@ class MockStudio(object):
 
             def do_GET(self):
                 path = self.path.split('?')[0]
+                studio.main_requests.append(('GET', path))
                 if path == '/api/workspace':
                     if studio.api_down:
                         self._json(500, {'error': 'down'})
@@ -193,6 +208,18 @@ class MockStudio(object):
                         'urls': [{'name': 'Wi-Fi', 'url': 'http://192.168.0.10:%d/' % (studio.remote_port or 0)}],
                     })
                     return
+                self._json(404, {'error': 'not found'})
+
+            def do_POST(self):
+                # v7.9: 외부 포트로 지정한 PIN이 THE STUDIO 메인 API로 전송되지 않는지 기록합니다.
+                path = self.path.split('?')[0]
+                studio.main_requests.append(('POST', path))
+                try:
+                    n = int(self.headers.get('Content-Length') or 0)
+                except Exception:
+                    n = 0
+                if n > 0:
+                    self.rfile.read(n)
                 self._json(404, {'error': 'not found'})
 
         class RemoteHandler(http.server.BaseHTTPRequestHandler):
@@ -301,18 +328,21 @@ class MockStudio(object):
                 s.server_close()
 
 
-def start_bridge(port, studio_port, wsfile):
+def start_bridge(port, studio_port, wsfile, extra_args=None):
+    """브리지를 띄우고, 허용된 Origin으로 POST /session 세션 토큰을 받아 SESSION_TOKEN 에 둡니다."""
+    global SESSION_TOKEN
     env = dict(os.environ)
     env.pop('THE_STUDIO_DATA_DIR', None)
-    proc = subprocess.Popen(
-        [sys.executable, BRIDGE_PY, '--port', str(port), '--studio-port', str(studio_port), '--workspace', wsfile],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True,
-    )
+    cmd = [sys.executable, BRIDGE_PY, '--port', str(port), '--studio-port', str(studio_port), '--workspace', wsfile]
+    if extra_args:
+        cmd.extend(list(extra_args))
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True)
     base = 'http://127.0.0.1:%d' % port
     for _ in range(80):
         try:
-            st, _, obj = req(base + '/status', timeout=1.0)
-            if st == 200 and obj and obj.get('ok'):
+            st, _, obj = req(base + '/session', method='POST', body={}, headers={'Origin': DEFAULT_ORIGIN}, timeout=1.0, auth=False)
+            if st == 200 and obj and obj.get('token'):
+                SESSION_TOKEN = obj['token']
                 return proc, base
         except Exception:
             pass
@@ -331,15 +361,19 @@ def header_ci(headers, name):
     return None
 
 
-def check_cors(label, headers):
-    ok = (header_ci(headers, 'Access-Control-Allow-Origin') == '*' and
+def check_cors(label, headers, origin=DEFAULT_ORIGIN):
+    acao = header_ci(headers, 'Access-Control-Allow-Origin')
+    vary = header_ci(headers, 'Vary') or ''
+    ok = (acao == origin and acao != '*' and 'Origin' in vary and
           header_ci(headers, 'Access-Control-Allow-Private-Network') == 'true' and
           'POST' in (header_ci(headers, 'Access-Control-Allow-Methods') or '') and
-          'Content-Type' in (header_ci(headers, 'Access-Control-Allow-Headers') or ''))
-    check(label, ok, {k: v for k, v in headers.items() if k.lower().startswith('access-control')})
+          'Content-Type' in (header_ci(headers, 'Access-Control-Allow-Headers') or '') and
+          'X-Bridge-Token' in (header_ci(headers, 'Access-Control-Allow-Headers') or ''))
+    check(label, ok, {k: v for k, v in headers.items() if k.lower().startswith('access-control') or k.lower() == 'vary'})
 
 
 def main():
+    global SESSION_TOKEN
     t0 = time.time()
     tmpdir = tempfile.mkdtemp(prefix='studio-bridge-test-')
     wsfile = os.path.join(tmpdir, 'wps-workspace.json')
@@ -351,19 +385,33 @@ def main():
     bridge_port = free_port()
     proc, base = start_bridge(bridge_port, studio.main_port, wsfile)
     try:
-        # ---- 1. CORS / PNA preflight --------------------------------
+        # ---- 1. CORS / PNA preflight (v7.9: Origin 반사 · null/임의포트 차단) ----
         st, h, obj = req(base + '/workspace', method='OPTIONS', headers={
             'Origin': 'https://right100479-gif.github.io',
             'Access-Control-Request-Method': 'GET',
             'Access-Control-Request-Private-Network': 'true',
         })
-        check('1-1 OPTIONS preflight 204 + CORS/PNA 헤더', st == 204 and header_ci(h, 'Access-Control-Allow-Origin') == '*'
+        check('1-1 OPTIONS preflight 204 + 검증된 Origin 반사 CORS/PNA 헤더',
+              st == 204 and header_ci(h, 'Access-Control-Allow-Origin') == DEFAULT_ORIGIN
+              and header_ci(h, 'Access-Control-Allow-Origin') != '*'
+              and 'Origin' in (header_ci(h, 'Vary') or '')
               and header_ci(h, 'Access-Control-Allow-Private-Network') == 'true'
               and 'POST' in (header_ci(h, 'Access-Control-Allow-Methods') or '')
-              and 'Content-Type' in (header_ci(h, 'Access-Control-Allow-Headers') or ''), dict(status=st, headers={k: v for k, v in h.items() if k.lower().startswith('access-control')}))
-        st, h, obj = req(base + '/status', method='OPTIONS')
-        check('1-2 OPTIONS preflight(Origin 없음)도 같은 헤더', st == 204 and header_ci(h, 'Access-Control-Allow-Origin') == '*'
-              and header_ci(h, 'Access-Control-Allow-Private-Network') == 'true', dict(status=st))
+              and 'Content-Type' in (header_ci(h, 'Access-Control-Allow-Headers') or '')
+              and 'X-Bridge-Token' in (header_ci(h, 'Access-Control-Allow-Headers') or ''),
+              dict(status=st, headers={k: v for k, v in h.items() if k.lower().startswith('access-control') or k.lower() == 'vary'}))
+        st, h, obj = req(base + '/status', method='OPTIONS', auth=False)
+        check('1-2 OPTIONS preflight(Origin 없음) → 403 · ACAO 없음',
+              st == 403 and header_ci(h, 'Access-Control-Allow-Origin') is None,
+              dict(status=st, headers={k: v for k, v in h.items() if k.lower().startswith('access-control')}))
+        st, h, obj = req(base + '/workspace', method='OPTIONS', headers={'Origin': 'https://evil.example'})
+        check('1-3 OPTIONS preflight(허용 안 된 Origin) → 403 · ACAO 없음',
+              st == 403 and obj.get('error') == 'origin_not_allowed' and header_ci(h, 'Access-Control-Allow-Origin') is None,
+              dict(status=st, obj=obj))
+        st, h, obj = req(base + '/workspace', method='OPTIONS', headers={'Origin': 'null'})
+        check('1-4 OPTIONS preflight(Origin: null) → 403', st == 403, dict(status=st, obj=obj))
+        st, h, obj = req(base + '/workspace', method='OPTIONS', headers={'Origin': 'http://127.0.0.1:8080'})
+        check('1-5 OPTIONS preflight(임의 localhost 포트) → 403', st == 403, dict(status=st, obj=obj))
 
         # ---- 2. /status ----------------------------------------------
         st, h, obj = req(base + '/status', headers={'Origin': 'https://right100479-gif.github.io'})
@@ -406,21 +454,77 @@ def main():
         check('3-7 /workspace?service= — 다른 예배 선택', st == 200 and obj['service']['id'] == 'svc-wed' and obj['totalSlides'] == 2
               and obj['songs'][0]['title'] == '은혜로다', dict(service=obj.get('service'), total=obj.get('totalSlides')))
 
-        # ---- 4. Origin 검사 ------------------------------------------
+        # ---- 4. Origin · 세션 인증 검사 (v7.9) -----------------------
         st, _, obj = req(base + '/status', headers={'Origin': 'https://evil.example'})
         check('4-1 허용되지 않은 Origin → 403', st == 403 and obj.get('error') == 'origin_not_allowed', dict(status=st, obj=obj))
         st, _, obj = req(base + '/workspace', method='POST', body={}, headers={'Origin': 'https://evil.example'})
         check('4-2 허용되지 않은 Origin POST → 403', st == 403, dict(status=st))
         st, _, obj = req(base + '/status', headers={'Origin': 'http://127.0.0.1:8080'})
-        check('4-3 로컬 페이지 Origin 허용', st == 200, dict(status=st))
+        check('4-3 임의 localhost 포트 Origin → 403 (기본 차단)', st == 403 and obj.get('error') == 'origin_not_allowed', dict(status=st, obj=obj))
         st, _, obj = req(base + '/status', headers={'Origin': 'null'})
-        check('4-4 file:// (Origin: null) 허용', st == 200, dict(status=st))
+        check('4-4 file:// (Origin: null) → 403 차단', st == 403 and obj.get('error') == 'origin_not_allowed', dict(status=st, obj=obj))
+        st, _, obj = req(base + '/status', headers={'Origin': None})
+        check('4-5 Origin 헤더 없는 요청 → 403 차단', st == 403 and obj.get('error') == 'origin_not_allowed', dict(status=st, obj=obj))
+        st, _, obj = req(base + '/status', headers={'X-Bridge-Token': None})
+        check('4-6 허용 Origin이라도 세션 토큰 없음 → 401 session_required', st == 401 and obj.get('error') == 'session_required', dict(status=st, obj=obj))
+        st, _, obj = req(base + '/status', headers={'X-Bridge-Token': 'wrong-token'})
+        check('4-7 잘못된 세션 토큰 → 401 session_required', st == 401 and obj.get('error') == 'session_required', dict(status=st, obj=obj))
+        st, _, obj = req(base + '/remote/command', method='POST', body={'action': 'next'}, headers={'X-Bridge-Token': None})
+        check('4-8 세션 토큰 없는 상태 변경 POST(/remote/command) → 401', st == 401 and obj.get('error') == 'session_required', dict(status=st, obj=obj))
+        st, _, obj = req(base + '/session', method='POST', body={}, headers={'Origin': 'https://evil.example'}, auth=False)
+        check('4-9 /session 발급 — 허용 안 된 Origin → 403', st == 403 and not (isinstance(obj, dict) and obj.get('token')), dict(status=st, obj=obj))
+        st, _, obj = req(base + '/session', method='POST', body={}, headers={}, auth=False)
+        check('4-10 /session 발급 — Origin 없음 → 403', st == 403 and not (isinstance(obj, dict) and obj.get('token')), dict(status=st, obj=obj))
+        st, h, obj = req(base + '/session', method='POST', body={}, headers={'Origin': 'https://right100479-gif.github.io'}, auth=False)
+        check('4-11 /session 발급 — 허용 Origin → 200 + 토큰(=SESSION_TOKEN) · Origin 반사',
+              st == 200 and obj.get('token') and obj.get('token') == SESSION_TOKEN
+              and header_ci(h, 'Access-Control-Allow-Origin') == DEFAULT_ORIGIN,
+              dict(status=st, token_len=len(obj.get('token') or '')))
+        st, _, obj = req(base + '/status')
+        check('4-12 /status 응답에 원격 토큰·세션 토큰 비노출', studio.token not in json.dumps(obj) and SESSION_TOKEN not in json.dumps(obj),
+              dict(status=st))
+
+        # --allow-origin 으로 지정한 로컬 Origin만 허용되는지 별도 브리지에서 확인
+        saved_token = SESSION_TOKEN
+        proc2 = None
+        try:
+            proc2, base2 = start_bridge(free_port(), studio.main_port, wsfile, extra_args=['--allow-origin', 'http://127.0.0.1:8080'])
+            st, h, obj = req(base2 + '/status', headers={'Origin': 'http://127.0.0.1:8080', 'X-Bridge-Token': SESSION_TOKEN})
+            check('4-13 --allow-origin 으로 지정한 Origin → 200 · 반사 CORS',
+                  st == 200 and header_ci(h, 'Access-Control-Allow-Origin') == 'http://127.0.0.1:8080'
+                  and header_ci(h, 'Access-Control-Allow-Origin') != '*', dict(status=st, obj=obj and obj.get('ok')))
+            st, _, obj = req(base2 + '/status', headers={'Origin': 'http://localhost:8080', 'X-Bridge-Token': SESSION_TOKEN})
+            check('4-14 같은 포트의 localhost Origin도 허용', st == 200, dict(status=st))
+            st, _, obj = req(base2 + '/status', headers={'Origin': 'http://127.0.0.1:8081', 'X-Bridge-Token': SESSION_TOKEN})
+            check('4-15 지정하지 않은 다른 로컬 포트(8081) → 403', st == 403, dict(status=st))
+        finally:
+            if proc2:
+                try:
+                    proc2.kill(); proc2.wait(timeout=5)
+                except Exception:
+                    pass
+            SESSION_TOKEN = saved_token
 
         # ---- 5. 리모컨 연결 ------------------------------------------
         st, _, obj = req(base + '/remote/connect', method='POST', body={'pin': '12'})
         check('5-1 PIN 형식 오류 → 400 invalid_pin', st == 400 and obj.get('error') == 'invalid_pin', dict(status=st, obj=obj))
         st, _, obj = req(base + '/remote/connect', method='POST', body={'pin': '4821', 'host': '192.168.0.50'})
         check('5-2 같은 PC 밖 host 거부 → 400 host_not_allowed', st == 400 and obj.get('error') == 'host_not_allowed', dict(status=st, obj=obj))
+
+        # v7.9: 지정 포트는 THE STUDIO 리모컨 범위(47616~47620)만 — PIN이 다른 로컬 포트로 새지 않게
+        studio.main_requests.clear()
+        st, _, obj = req(base + '/remote/connect', method='POST', body={'pin': '4821', 'port': studio.main_port})
+        check('5-2a 리모컨 범위 밖 포트(메인 API 포트) 지정 → 400 port_not_allowed',
+              st == 400 and obj.get('error') == 'port_not_allowed', dict(status=st, obj=obj))
+        st, _, obj = req(base + '/remote/connect', method='POST', body={'pin': '4821', 'port': 12345})
+        check('5-2b 리모컨 범위 밖 포트(12345) → 400 port_not_allowed',
+              st == 400 and obj.get('error') == 'port_not_allowed', dict(status=st, obj=obj))
+        st, _, obj = req(base + '/remote/connect', method='POST', body={'pin': '4821', 'port': 'abc'})
+        check('5-2c 숫자가 아닌 포트 → 400 invalid_port', st == 400 and obj.get('error') == 'invalid_port', dict(status=st, obj=obj))
+        check('5-2d 차단된 포트로는 THE STUDIO 어디에도 PIN(로그인)을 보내지 않음',
+              not any(r[0] == 'POST' and 'login' in r[1] for r in studio.main_requests)
+              and len(studio.commands) == 0,
+              dict(main_requests=studio.main_requests[:6], commands=studio.commands[:3]))
 
         st, _, obj = req(base + '/remote/connect', method='POST', body={'pin': '0000'}, headers={'Origin': 'https://right100479-gif.github.io'})
         check('5-3 틀린 PIN → 401 wrong_pin', st == 401 and obj.get('error') == 'wrong_pin' and obj.get('connected') is False, dict(status=st, obj=obj))
@@ -432,7 +536,7 @@ def main():
 
         st, _, obj = req(base + '/status')
         check('5-5 /status — 리모컨 연결됨 · 포트 · 토큰 비노출', obj['remote']['connected'] is True and obj['remote']['port'] == studio.remote_port
-              and studio.token not in json.dumps(obj), obj.get('remote'))
+              and studio.token not in json.dumps(obj) and SESSION_TOKEN not in json.dumps(obj), obj.get('remote'))
 
         # ---- 6. 명령 전달 --------------------------------------------
         n0 = len(studio.commands)

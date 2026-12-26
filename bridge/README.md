@@ -39,14 +39,16 @@
  브리지 주소 : http://127.0.0.1:47625
  THE STUDIO  : http://127.0.0.1:47615 (작업 API)
  작업 파일   : C:\Users\...\Documents\THE STUDIO\wps-workspace.json
- Origin 검사 : 켜짐 (GitHub Pages · 로컬 페이지 · 파일)
+ Origin 검사 : 켜짐 (GitHub Pages · --allow-origin 으로 지정한 Origin만)
+ 세션 인증   : 켜짐 (POST /session 토큰 · 헤더 X-Bridge-Token)
 ```
 
 - 방송 중에는 이 창을 **최소화**해 두세요. 창을 닫으면 연동이 끊깁니다.
 - 같은 PC에서 브리지가 127.0.0.1:47625에만 열리므로, 같은 Wi-Fi의 다른 기기에서는 보이지 않습니다.
 
 ### ③ auto-slide에서 연동 켜기
-1. Chrome에서 <https://right100479-gif.github.io/auto-slide/> 를 엽니다(또는 이 PC의 `index.html`).
+1. Chrome에서 <https://right100479-gif.github.io/auto-slide/> 를 엽니다.
+   - v7.9부터는 `file://` 로 연 `index.html` 은 Origin이 `null` 로 보내져 브리지가 거부합니다. 반드시 위 GitHub Pages 주소로 여세요.
 2. **1-C. 통합 송출** 패널의 **🔌 THE STUDIO 연동** 탭을 누릅니다.
 3. **브리지 URL**: `http://127.0.0.1:47625` 그대로 둡니다.
 4. **리모컨 PIN**: THE STUDIO에 보이는 4자리를 입력합니다.
@@ -70,21 +72,31 @@
 
 ## 2. 브리지 HTTP API (auto-slide가 호출)
 
-모든 응답(OPTIONS preflight 포함)에 아래 헤더가 붙습니다.
+### Origin · 세션 인증 (v7.9 보안 강화)
+- 요청 `Origin` 이 **`https://right100479-gif.github.io`** (또는 `http://...`)일 때만 응답합니다.
+  - `Origin` 헤더가 없는 요청, `Origin: null`(`file://` 로 연 `index.html`), 허용 목록에 없는 도메인, 지정하지 않은 localhost 포트는 **403** 입니다.
+  - 로컬 페이지(`python -m http.server` 등)를 쓰려면 브리지를 실행할 때 `--allow-origin http://127.0.0.1:8080` 처럼 명시적으로 지정하세요.
+- 허용된 Origin 페이지만 `POST /session` 으로 **로컬 세션 토큰**을 받을 수 있고, 그 밖의 모든 요청은 헤더 `X-Bridge-Token: <토큰>` 이 있어야 합니다(없거나 틀리면 401).
+- 대부분(auto-slide 페이지)은 이 흐름을 자동으로 처리합니다. 브리지가 재시작되면 토큰이 새로 발급되고, 앱이 401을 받으면 자동으로 한 번 다시 받아 옵니다.
+- CORS 헤더는 `Access-Control-Allow-Origin: *` 대신 **검증된 요청 Origin만 반사**하고 `Vary: Origin` 을 붙입니다.
+
+모든 응답(OPTIONS preflight 포함)에 아래 헤더가 붙습니다(허용된 Origin 요청일 때).
 
 ```
-Access-Control-Allow-Origin: *
+Access-Control-Allow-Origin: <검증된 요청 Origin>
 Access-Control-Allow-Methods: GET, POST, OPTIONS
-Access-Control-Allow-Headers: Content-Type, Accept, X-Requested-With, X-Remote-Token
+Access-Control-Allow-Headers: Content-Type, Accept, X-Requested-With, X-Remote-Token, X-Bridge-Token
 Access-Control-Allow-Private-Network: true
 Cache-Control: no-store
+Vary: Origin
 ```
 
 | 기능 | 요청 | 설명 |
 |---|---|---|
+| 세션 발급 | `POST /session` | 허용된 Origin 페이지에만 세션 토큰 `{ "ok": true, "token": "…" }` 발급(요청: `X-Bridge-Token`으로 전달) |
 | 상태 | `GET /status` | 브리지 정보, THE STUDIO 실행 여부(`127.0.0.1:47615`), 작업 파일 경로·수정시각, 리모컨 연결 상태 |
 | 작업 데이터 | `GET /workspace` (선택 `?service=<예배id>`) | THE STUDIO `/api/workspace` → 없으면 `wps-workspace.json` → auto-slide용 정규화 JSON |
-| 리모컨 연결 | `POST /remote/connect` `{ "pin": "1234", "host": "127.0.0.1", "port": 47616 }` | `47616~47620` 자동 탐색 후 PIN 로그인. 토큰은 브리지 메모리에만 보관 |
+| 리모컨 연결 | `POST /remote/connect` `{ "pin": "1234", "host": "127.0.0.1", "port": 47616 }` | `47616~47620` 자동 탐색 후 PIN 로그인. 토큰은 브리지 메모리에만 보관. `port`는 47616~47620만 지정 가능 |
 | 명령 전달 | `POST /remote/command` `{ "action": "goto", "index": 3 }` | `next` `prev` `goto` `blackout` `clear` `logo` `output`. 토큰 만료 시 저장한 PIN으로 자동 재로그인 1회 |
 | 연결 해제 | `POST /remote/disconnect` | 토큰 폐기 |
 
@@ -148,8 +160,10 @@ the_studio_bridge.py [--host 127.0.0.1] [--port 47625] [--studio-port 47615]
 
 ### 보안 메모
 - 브리지는 `127.0.0.1` 에만 열립니다.
-- 응답 헤더는 요구대로 `Access-Control-Allow-Origin: *` 이지만, **Origin 허용 목록**으로 실제 요청을 거릅니다: `https://right100479-gif.github.io`, `http://localhost`·`http://127.0.0.1`(임의 포트), `file://`(Origin: null), Origin 없는 로컬 도구. 그 밖의 웹페이지는 403입니다(`--no-origin-check` 로만 해제).
-- PIN과 리모컨 토큰은 브리지 메모리에만 있고 디스크에 쓰지 않습니다. auto-slide 페이지는 PIN을 브라우저 탭을 닫을 때 지워지는 `sessionStorage` 에만 둡니다.
+- **Origin 허용 목록(v7.9)**: 기본은 `https://right100479-gif.github.io`, `http://right100479-gif.github.io` 뿐입니다. `Origin` 없는 요청, `Origin: null`(`file://`), 허용 목록에 없는 도메인, 지정하지 않은 localhost 포트는 403입니다. 로컬 페이지가 필요할 때만 `--allow-origin http://127.0.0.1:8080` 처럼 명시적으로 추가하세요(`--no-origin-check` 로만 전체 해제).
+- **세션 토큰(v7.9)**: 허용된 Origin 페이지가 `POST /session` 으로 받은 로컬 세션 토큰을 `/session` 을 제외한 모든 요청에 `X-Bridge-Token` 헤더로 보내야 합니다. CORS는 `*` 대신 검증된 요청 Origin만 반사합니다.
+- **리모컨 포트 제한(v7.9)**: `/remote/connect` 의 `port` 는 THE STUDIO 리모컨 범위(47616~47620)만 허용합니다. 다른 로컬 포트로 PIN이 전송되지 않습니다.
+- PIN과 리모컨 토큰은 브리지 메모리에만 있고 디스크에 쓰지 않습니다. auto-slide 페이지는 PIN을 브라우저 탭을 닫을 때 지워지는 `sessionStorage` 에만, 세션 토큰은 탭 메모리에만 둡니다.
 - `/remote/connect` 는 같은 PC(`127.0.0.1`·`localhost`·`::1`)만 허용합니다.
 
 ---
@@ -159,6 +173,8 @@ the_studio_bridge.py [--host 127.0.0.1] [--port 47625] [--studio-port 47615]
 | 증상 | 확인할 것 |
 |---|---|
 | auto-slide 배지에 🔴 "브리지 연결 안 됨" | 브리지 창이 떠 있는지, 주소가 `http://127.0.0.1:47625` 인지. 다른 포트로 실행했다면 브리지 URL을 바꿔 주세요 |
+| `index.html` 을 `file://` 로 열었을 때 연결 거부(403) | v7.9부터는 `Origin: null` 을 막습니다. <https://right100479-gif.github.io/auto-slide/> 를 여세요(로컬 서버를 쓸 때는 `--allow-origin http://127.0.0.1:<포트>` 로 실행) |
+| 브리지를 재시작하면 잠깐 연결이 끊김 | 세션 토큰이 새로 발급됩니다. 앱이 자동으로 다시 받아 오니 잠시 뒤 상태가 돌아옵니다 |
 | "THE STUDIO 리모컨 서버를 찾지 못했습니다" | THE STUDIO 리모컨이 꺼져 있음. 리모컨을 켜고 PIN 확인 |
 | "PIN이 일치하지 않습니다" | THE STUDIO에 보이는 4자리 PIN 다시 확인(바꾸면 자동 발급됨) |
 | "30초 동안 로그인을 막았습니다" | 5회 실패 시 THE STUDIO가 30초 잠금. 30초 뒤 다시 시도 |

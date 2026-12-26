@@ -827,10 +827,16 @@
             MIN_SEGMENT_CHARS: 4,
             ENERGY_SPIKE_RATIO: 1.9,      // 최근 평균 대비 이만큼 크게 들리면 '강하게 부름'
             ENERGY_SPIKE_MIN_RMS: 0.005,
-            FIRST_LYRIC_MATCH_MIN: 0.80,  // v7.8: 다른 슬라이드의 '첫 가사'가 이만큼 맞으면 강세와 무관하게 점프
+            FIRST_LYRIC_MATCH_MIN: 0.80,  // v7.8: 다른 슬라이드의 '첫 가사'가 이만큼 맞으면 점프 후보(아래 v7.9 가드 통과 조건)
             FIRST_LYRIC_MIN_CHARS: 5,     // 첫 가사 점프에 필요한 최소 발화 길이(정규화 글자)
             LYRIC_ACTIVITY_HOLD_MS: 8000, // 가사 매칭 전이라도 최근 이 시간 안에 음성 인식이 있으면 '부르는 중'으로 봄
             BEAT_MEMORY_TTL_MS: 6000,     // 박자 잠금이 잠깐 풀려도 기억한 리듬 그리드를 쓰는 시간
+            // v7.9 (점검 Top 3): 첫 가사 추정 자동 점프가 70% 가드를 우회하지 못하도록 하는 안전장치
+            JUMP_PROGRESS_MIN: 70,        // 첫 가사 추정 점프는 지금 장 진행률이 이 값 이상일 때만 허용(일반 자동 넘김과 같은 기준)
+            JUMP_SPEECH_FRESH_MS: 1500,   // 점프 판단에 쓰는 발화는 이 시간 안에 들어온 것만
+            JUMP_RUNNER_UP_MARGIN: 0.06,  // 최고 후보가 차순위(다른 가사) 후보보다 이만큼 더 높아야 함
+            // v7.9 (점검 Top 4): 가사 인식 결과가 이 시간 이상 없으면 '끊김(stale)'으로 보고 막힌 박자 진행을 풀어 줌
+            STT_STALE_MS: 12000,
             BEAT_COUNTS: [4, 8, 12, 16, 24, 32],
             DEFAULT_BEATS_PER_SLIDE: 8,
             MAX_BEATS_PER_CALL: 1,   // 한 프레임에 두 박을 세면 간격이 한 박 짧아지므로 1박만
@@ -897,20 +903,29 @@
             return Math.max(0, Math.min(1, best));
         }
 
-        // 가사 한 구절과 들린 말을 비교해 0~1 점수를 냅니다(2글자 조각 포함률 + 자모 유사도).
+        // 2글자 조각이 '들린 말 안에 나타난 순서대로' 들어 있는 비율(0~1).
+        // v7.9 (점검 Top 3): 단순 포함 여부만 보던 계산은 순서·반복 횟수를 무시해
+        //   중간 가사나 뒤섞인 말이 첫 가사와 80% 이상 겹치는 착오를 만들 수 있었습니다.
+        //   조각을 찾을 때마다 찾은 위치 뒤에서만 다음 조각을 찾아 순서와 반복 횟수를 함께 봅니다.
+        function orderedBigramCoverage(speech, target) {
+            let hits = 0, total = 0, from = 0;
+            for (let i = 0; i <= target.length - 2; i++) {
+                const gram = target.substring(i, i + 2);
+                total++;
+                const at = speech.indexOf(gram, from);
+                if (at >= 0) { hits++; from = at + 1; }
+            }
+            return total > 0 ? hits / total : 0;
+        }
+
+        // 가사 한 구절과 들린 말을 비교해 0~1 점수를 냅니다(순서 있는 2글자 조각 포함률 + 자모 유사도).
         function scoreLyricSegment(speech, segment) {
             const s = normalizeKoreanText(speech);
             const t = normalizeKoreanText(segment);
             if (!s || !t || t.length < 2) return 0;
-            let hits = 0, total = 0;
-            for (let i = 0; i <= t.length - 2; i++) {
-                const gram = t.substring(i, i + 2);
-                total++;
-                if (s.indexOf(gram) >= 0) hits++;
-            }
-            const coverage = total > 0 ? hits / total : 0;
-            // 2글자 조각이 하나도 겹치지 않으면 자모 비교(비싼 계산)를 건너뜁니다.
-            if (hits === 0) return 0;
+            const coverage = orderedBigramCoverage(s, t);
+            // 2글자 조각이 순서대로 하나도 겹치지 않으면 자모 비교(비싼 계산)를 건너뜁니다.
+            if (coverage === 0) return 0;
             const fuzzy = bestWindowSimilarity(s, t);
             return Math.max(coverage, fuzzy * 0.98);
         }
@@ -958,8 +973,14 @@
 
         // 인도자가 부른 가사를 현재 곡(앞·뒤 모든 장)과 바로 다음 곡에서 찾아 이동할 슬라이드를 고릅니다.
         // v7.8: ① 후렴 반복처럼 지나온 장(뒤쪽)으로도 이동합니다(예전에는 앞으로만 가서 후렴 반복 점프가 막혔음).
-        //       ② 다른 슬라이드의 첫 가사가 또렷하게 들리면 강한 발성(에너지 급상승)이 아니어도 점프합니다.
-        //       ③ 같은 가사가 여러 장에 있으면 가장 가까운 장(같은 거리면 앞쪽)을 고릅니다.
+        //       ② 같은 가사가 여러 장에 있으면 가장 가까운 장(같은 거리면 앞쪽)을 고릅니다.
+        // v7.9 (점검 Top 3): 가사 점프 정책을 두 갈래로 분명히 나눕니다.
+        //   · 명시적 절 지시("후렴", "2절" 등, jumpToVerse) — 운영자의 직접 지시 → 지금 곡 안에서 즉시 이동(진행률 무관).
+        //   · 가사 기반 자동 점프(detectSpeechJump) —
+        //       ② 뚜렷한 신호(강한 발성 또는 가사 한 줄 그대로 97%+) → 진행률과 무관하게 이동(운영자가 직접 부른 신호).
+        //       ③ 첫 가사 추정 이동(강세 없이 첫 가사 80% 일치만으로) → 70% 가드를 우회하지 못하도록
+        //          (a) 지금 장 진행률 ≥ 70% (b) 최근 JUMP_SPEECH_FRESH_MS 안의 발화
+        //          (c) 최고 후보가 차순위(다른 가사) 후보보다 JUMP_RUNNER_UP_MARGIN 이상 앞섬 — 을 모두 만족할 때만.
         function detectSpeechJump(params) {
             params = params || {};
             const slides = params.slides || [];
@@ -972,6 +993,14 @@
             if (last && Number.isFinite(last.at) && (now - last.at) < SONG_NAV.JUMP_COOLDOWN_MS) return null;
 
             const strong = !!params.strong;
+            // (a) 현재 장 진행률 가드 — progress를 주지 않으면 0으로 보고 추정 이동을 막습니다(안전한 기본값).
+            const progress = Number.isFinite(Number(params.progress)) ? Number(params.progress) : 0;
+            const progressReady = progress >= SONG_NAV.JUMP_PROGRESS_MIN;
+            // (b) 발화 신선도 — lastSpeechAt을 준 경우에만 검사(단위 시험의 직접 호출은 생략 가능).
+            const lastSpeechAt = Number(params.lastSpeechAt);
+            const hasSpeechTime = Number.isFinite(lastSpeechAt) && lastSpeechAt > 0;
+            const speechFresh = !hasSpeechTime || (now >= lastSpeechAt && (now - lastSpeechAt) <= SONG_NAV.JUMP_SPEECH_FRESH_MS);
+
             const selfText = slides[index].rawText || '';
             const selfScore = scoreSlideLyric(speech, selfText).score;
             const selfFirstScore = scoreSlideFirstLyric(speech, selfText).score;
@@ -988,15 +1017,21 @@
                 const exactMatch = candidate.score >= required
                     && speech.length >= SONG_NAV.VERY_STRONG_MIN_CHARS
                     && String(candidate.segment || '').length >= SONG_NAV.VERY_STRONG_MIN_CHARS;
-                if (!(firstMatch || strongMatch || exactMatch)) return false;
+                // 뚜렷한 신호(강한 발성·가사 한 줄 그대로)는 진행률과 무관하게 허용합니다.
+                const deliberate = !!(strongMatch || exactMatch);
+                // 첫 가사 추정 이동은 진행률 70% 가드와 신선한 발화를 통과해야 후보가 됩니다.
+                const inferred = !deliberate && firstMatch && progressReady && speechFresh;
+                candidate.deliberate = deliberate;
+                candidate.inferred = inferred;
+                if (!deliberate && !inferred) return false;
                 if (last && last.index === candidate.index && last.segment === candidate.segment
                     && (now - last.at) < SONG_NAV.REPEAT_GUARD_MS) return false;
                 return true;
             };
 
             const ctx = getSongContext(slides, index);
+            const candidates = [];
             const scan = function (from, to, scope) {
-                let best = null;
                 for (let i = from; i <= to; i++) {
                     if (i === index || !slides[i]) continue;
                     const text = slides[i].rawText || '';
@@ -1013,21 +1048,47 @@
                         forward: i > index
                     };
                     if (!acceptable(candidate)) continue;
-                    if (isBetterJumpCandidate(candidate, best)) best = candidate;
+                    candidates.push(candidate);
+                }
+            };
+            // v7.8: 현재 곡은 앞쪽(index+1~끝)뿐 아니라 뒤쪽(처음~index-1)도 모두 살펴봅니다.
+            if (ctx.current) scan(ctx.current.start, ctx.current.end, 'current');
+            if (ctx.next) scan(ctx.next.start, ctx.next.end, 'next');
+
+            const bestOf = function (scope) {
+                let best = null;
+                for (let i = 0; i < candidates.length; i++) {
+                    if (candidates[i].scope !== scope) continue;
+                    if (isBetterJumpCandidate(candidates[i], best)) best = candidates[i];
                 }
                 return best;
             };
-
-            // v7.8: 현재 곡은 앞쪽(index+1~끝)뿐 아니라 뒤쪽(처음~index-1)도 모두 살펴봅니다.
-            const currentBest = ctx.current ? scan(ctx.current.start, ctx.current.end, 'current') : null;
-            const nextBest = ctx.next ? scan(ctx.next.start, ctx.next.end, 'next') : null;
-
+            const currentBest = bestOf('current');
+            const nextBest = bestOf('next');
+            let chosen = null;
             if (nextBest && (!currentBest || (nextBest.score >= required + SONG_NAV.NEXT_SONG_MARGIN
                 && nextBest.score >= currentBest.score + SONG_NAV.NEXT_SONG_MARGIN))) {
-                return nextBest;
+                chosen = nextBest;
+            } else if (currentBest) {
+                chosen = currentBest;
+            } else if (nextBest) {
+                chosen = nextBest;
             }
-            if (currentBest) return currentBest;
-            return nextBest || null;
+            if (!chosen) return null;
+
+            // (c) 첫 가사 추정 이동: 최고 후보가 차순위(다른 가사) 후보보다 충분히 앞서야 합니다.
+            //     같은 가사가 여러 장에 반복(반복 후렴)된 것은 같은 내용으로 보고 차순위에서 뺍니다.
+            if (chosen.inferred) {
+                let runnerUp = 0;
+                for (let i = 0; i < candidates.length; i++) {
+                    const c = candidates[i];
+                    if (c === chosen) continue;
+                    if (c.firstSegment && c.firstSegment === chosen.firstSegment) continue;
+                    if (c.firstScore > runnerUp) runnerUp = c.firstScore;
+                }
+                if (chosen.firstScore < runnerUp + SONG_NAV.JUMP_RUNNER_UP_MARGIN) return null;
+            }
+            return chosen;
         }
 
         function createBeatAdvanceState() {
@@ -2016,8 +2077,9 @@
                 text = (p >= AUTO_ADVANCE_PROGRESS_THRESHOLD)
                     ? '가사 ' + p + '% · 끝가사 기다리는 중'
                     : '가사 인식 중 ' + p + '% · 박자 대기';
+                if (isSttLyricsStale()) text += ' · 인식 끊김(대기 유지)';
             } else if (!locked) {
-                text = '박자 대기 · ' + total + '박 설정';
+                text = '박자 대기 · ' + total + '박 설정' + (isSttLyricsStale() ? ' · 가사 인식 끊김' : '');
             } else {
                 const beats = Math.min(total, beatAdvanceState.beats);
                 pct = Math.round((beats / total) * 100);
@@ -2029,6 +2091,7 @@
                     text = beats + '/' + total + '박 · ' + (total - beats) + '박 남음'
                         + (seconds > 0 ? ' (약 ' + seconds.toFixed(1) + '초)' : '');
                 }
+                if (isSttLyricsStale()) text += ' · 가사 인식 끊김 → 박자 넘김 재개';
             }
             countEl.textContent = text;
             countEl.className = 'font-mono text-[11px] ' + (locked ? 'text-success' : 'text-gray-400');
@@ -2048,14 +2111,24 @@
         }
 
         // 음성인식이 지금 슬라이드 가사를 실제로 듣고 있는지.
-        // v7.8: 원인 수정 — 예전에는 진행률 15~38%(또는 39% 미만에서 2.5초, 5초 이상 결과가 없으면)에
+        // v7.8: 예전에는 진행률 15~38%(또는 39% 미만에서 2.5초, 5초 이상 결과가 없으면)에
         // 박자 카운터가 풀려 70%도 못 채운 슬라이드를 먼저 넘겨 버렸습니다.
         // 이제는 이 슬라이드 가사가 1조각이라도 인식되었거나(진행률 > 0) 최근에 음성 인식이 들어왔으면
         // '가사를 부르는 중'으로 보고, 70% 이상이 되기 전에는 박자 카운터로 절대 넘기지 않습니다.
         // 70% 이상이면 끝가사가 확인될 때까지 박자 카운터를 계속 멈춰 둡니다(끝가사 → 다음 박자 스냅).
+        // v7.9 (점검 Top 4): 진행률과 '최근 발화 시각'을 분리합니다. 70% 이상이라도 STT_STALE_MS 동안
+        // 새 발화가 없으면 '끊김(stale)'으로 보고 활성을 풀어, 끝가사가 인식되지 않아도 박자 자동 넘김이
+        // 계속 이어지게 합니다. 70% 미만은 70% 가드를 그대로 유지합니다(진행률 > 0이면 계속 대기).
+        function isSttLyricsStale() {
+            if (!isListening || currentProgress <= 0) return false;
+            if (!(lastSpeechResultTime > 0)) return false;
+            const since = Date.now() - lastSpeechResultTime;
+            return since > SONG_NAV.STT_STALE_MS;
+        }
+
         function isSttLyricsActive() {
             if (!isListening) return false;
-            if (currentProgress >= AUTO_ADVANCE_PROGRESS_THRESHOLD) return true;
+            if (currentProgress >= AUTO_ADVANCE_PROGRESS_THRESHOLD) return !isSttLyricsStale();
             if (currentProgress > 0) return true;
             const since = Date.now() - lastSpeechResultTime;
             return lastSpeechResultTime > 0 && since >= 0 && since <= SONG_NAV.LYRIC_ACTIVITY_HOLD_MS;
@@ -2347,11 +2420,26 @@
             return null;
         }
 
+        // v7.9 (점검 Top 4): 70% 이상 진행 뒤 가사 인식이 오래 끊겨 박자 넘김으로 이어 갈 때 운영자에게 한 번 알립니다.
+        // 새 발화가 다시 들어오면(onresult) 표시가 초기화됩니다.
+        let sttStaleNotified = false;
+        function noteSttStaleNotice() {
+            if (!isListening) return;
+            const stale = isSttLyricsStale();
+            if (stale && !sttStaleNotified && currentProgress >= AUTO_ADVANCE_PROGRESS_THRESHOLD) {
+                sttStaleNotified = true;
+                showNotification('가사 인식이 ' + Math.round(SONG_NAV.STT_STALE_MS / 1000) + '초 넘게 없어 박자 자동 넘김으로 이어 갑니다.', 'warning');
+            } else if (!stale && sttStaleNotified) {
+                sttStaleNotified = false;
+            }
+        }
+
         // v7.8: 진행률(70% 이상)·끝가사 조건을 판단하고, 실제 전환은 '끝가사 시점 직후의 다음 박자'에 맞춰 예약합니다.
         function evaluateAutoAdvance() {
             if (!liveScreen || liveScreen.style.display !== 'flex') return;
             if (pendingAdvance) return;
             if (!isListening) return;
+            noteSttStaleNotice();
             const cur = slidesData[currentIndex];
             if (!cur) return;
             const now = Date.now();
@@ -2425,30 +2513,121 @@
             renderBeatStatus();
         }
 
+        // v7.9 (점검 Top 5): 음성 인식(STT) 상태·재시작을 한 곳에서 관리합니다.
+        //  · 재시작 타이머(sttRestartTimer)와 세션 번호(sttSessionId)를 보관해, 중지·재시작하면 예전 예약과 늦게 오는 콜백을 무시합니다.
+        //  · 권한 거부·마이크 없음 같은 치명적 오류는 재시도하지 않고, 네트워크 오류·start() 예외만 백오프로 제한 재시도합니다.
+        //  · isListening·마이크 상태 표시·음성 인식 버튼은 setMicState() 하나로 항상 함께 바뀝니다.
+        let sttRestartTimer = null;
+        let sttSessionId = 0;
+        let sttRetryCount = 0;
+        const STT_RESTART_DELAY_MS = 300;
+        const STT_RETRY_MAX = 4;
+        const STT_RETRY_BASE_MS = 500;
+        const STT_RETRY_MAX_DELAY_MS = 5000;
+        const STT_FATAL_ERRORS = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'];
+
+        function setMicState(on) {
+            isListening = !!on;
+            const statusEl = document.getElementById('mic-status');
+            if (statusEl) {
+                statusEl.innerHTML = on
+                    ? `<span class="w-2.5 h-2.5 rounded-full bg-success inline-block mr-1.5 shadow-lg shadow-success/50 animate-ping"></span> ON`
+                    : `<span class="w-2.5 h-2.5 rounded-full bg-danger inline-block mr-1.5 shadow-lg shadow-danger/50"></span> OFF`;
+                statusEl.className = on ? "flex items-center font-bold text-success" : "flex items-center font-bold text-danger";
+            }
+            if (btnMicToggle) {
+                btnMicToggle.innerHTML = on ? `🛑 인식 중지` : `🎙️ 음성 인식 시작`;
+                btnMicToggle.className = on
+                    ? "bg-danger text-white px-6 py-2.5 rounded-xl font-bold hover:opacity-90 transition text-sm flex items-center gap-2"
+                    : "bg-accent text-bgDark px-6 py-2.5 rounded-xl font-bold hover:opacity-90 transition text-sm flex items-center gap-2";
+            }
+            updateBeatOnlyButton();
+        }
+
+        function clearSttRestartTimer() {
+            if (sttRestartTimer !== null) { clearTimeout(sttRestartTimer); sttRestartTimer = null; }
+        }
+
+        function sttRetryDelayMs() {
+            if (sttRetryCount <= 0) return STT_RESTART_DELAY_MS;
+            return Math.min(STT_RETRY_MAX_DELAY_MS, STT_RETRY_BASE_MS * Math.pow(2, sttRetryCount - 1));
+        }
+
+        // 음성 인식 중지 — 예약된 재시작을 지우고 세션 번호를 올려 늦게 오는 onend/타이머를 무시합니다.
+        function stopSttListening() {
+            sttSessionId += 1;
+            clearSttRestartTimer();
+            const wasListening = isListening;
+            setMicState(false);
+            if (wasListening && recognition) { try { recognition.stop(); } catch (err) {} }
+        }
+
+        function scheduleSttRestart(sessionId, delayMs) {
+            clearSttRestartTimer();
+            sttRestartTimer = setTimeout(() => {
+                sttRestartTimer = null;
+                if (sessionId !== sttSessionId || !isListening) return;   // 중지·재시작 뒤의 늦은 콜백은 무시
+                startSttRecognition(sessionId);
+            }, delayMs);
+        }
+
+        function startSttRecognition(sessionId) {
+            if (!recognition || sessionId !== sttSessionId || !isListening) return;
+            try {
+                recognition.start();
+            } catch (err) {
+                sttRetryCount += 1;
+                if (sttRetryCount > STT_RETRY_MAX) {
+                    stopSttListening();
+                    showNotification('음성 인식을 다시 시작하지 못해 중지했습니다. 잠시 뒤 [🎙️ 음성 인식 시작]을 다시 눌러 주세요.', 'danger');
+                    return;
+                }
+                scheduleSttRestart(sessionId, sttRetryDelayMs());
+            }
+        }
+
+        function startSttListening() {
+            if (!recognition) return false;
+            sttSessionId += 1;
+            clearSttRestartTimer();
+            sttRetryCount = 0;
+            sttStaleNotified = false;
+            const sessionId = sttSessionId;
+            setMicState(true);
+            startSttRecognition(sessionId);
+            return isListening;
+        }
+
         function initSTT() {
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SR) { showNotification("구글 크롬 브라우저 환경에서만 동작합니다.", "danger"); return; }
             recognition = new SR(); recognition.continuous = true; recognition.interimResults = true; recognition.lang = 'ko-KR';
 
             recognition.onstart = () => {
-                isListening = true;
-                document.getElementById('mic-status').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-success inline-block mr-1.5 shadow-lg shadow-success/50 animate-ping"></span> ON`;
-                document.getElementById('mic-status').className = "flex items-center font-bold text-success";
-                btnMicToggle.innerHTML = `🛑 인식 중지`;
-                btnMicToggle.className = "bg-danger text-white px-6 py-2.5 rounded-xl font-bold hover:opacity-90 transition text-sm flex items-center gap-2";
+                if (!isListening) { try { recognition.stop(); } catch (err) {} return; }   // 이미 중지한 세션의 늦은 콜백
+                setMicState(true);
             };
 
-            // 브레이브 브라우저 차단 감지 오류 캐치 로직
+            // 오류 종류별 처리: 권한 거부·마이크 없음은 무한 재시도 금지, 네트워크는 백오프로 제한 재시도
             recognition.onerror = (e) => {
-                console.warn("Speech Recognition Error:", e.error);
-                if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'network') {
-                    showNotification("마이크 권한 거부 또는 브레이브(Brave) 브라우저 차단이 감지되었습니다. 크롬(Chrome) 브라우저를 사용해 주세요.", "danger");
-                    isListening = false;
-                    document.getElementById('mic-status').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-danger inline-block mr-1.5 shadow-lg shadow-danger/50"></span> OFF`;
-                    document.getElementById('mic-status').className = "flex items-center font-bold text-danger";
-                    btnMicToggle.innerHTML = `🎙️ 음성 인식 시작`;
-                    btnMicToggle.className = "bg-accent text-bgDark px-6 py-2.5 rounded-xl font-bold hover:opacity-90 transition text-sm flex items-center gap-2";
+                const code = (e && e.error) ? String(e.error) : '';
+                console.warn("Speech Recognition Error:", code);
+                if (STT_FATAL_ERRORS.indexOf(code) >= 0) {
+                    stopSttListening();
+                    showNotification((code === 'not-allowed' || code === 'service-not-allowed')
+                        ? "마이크 권한 거부 또는 브라우저(Brave 등) 차단이 감지되었습니다. 크롬(Chrome) 브라우저와 마이크 권한을 확인해 주세요."
+                        : "마이크 장치를 찾지 못해 음성 인식을 중지했습니다. 마이크 연결을 확인한 뒤 다시 시작해 주세요.", "danger");
+                    return;
                 }
+                if (code === 'network') {
+                    sttRetryCount += 1;
+                    if (sttRetryCount > STT_RETRY_MAX) {
+                        stopSttListening();
+                        showNotification("음성 인식 네트워크 오류가 반복되어 중지했습니다. 인터넷 연결을 확인한 뒤 다시 시작해 주세요.", "danger");
+                    }
+                    // 그 밖에는 뒤따르는 onend에서 백오프 후 재시작합니다.
+                }
+                // 'no-speech' · 'aborted' 등은 정상적인 종료 → onend에서 재시작합니다.
             };
 
             recognition.onresult = (e) => {
@@ -2459,7 +2638,11 @@
                 }
                 
                 // v7.8: 실제 발화가 들어온 순간에만 시각을 갱신합니다(박자 넘김이 '가사 인식 중'인지 판단).
-                if (normalizeKoreanText((final || '') + (interim || '')).length > 0) lastSpeechResultTime = Date.now();
+                if (normalizeKoreanText((final || '') + (interim || '')).length > 0) {
+                    lastSpeechResultTime = Date.now();
+                    sttRetryCount = 0;         // v7.9: 발화가 들어오면 연속 재시도 횟수 초기화
+                    sttStaleNotified = false;
+                }
                 // ⭐ v7.5 오작동 방지 3: STT 결과를 누적하되, 무의미한 말/짧은 추임새는 제외
                 const cleanFinal = normalizeKoreanText(final);
                 if (cleanFinal.length > 0 && !isMeaninglessSpeech(cleanFinal)) {
@@ -2498,13 +2681,9 @@
 
             recognition.onend = () => {
                 if (!isListening) return;
-                setTimeout(() => {
-                    if (isListening) {
-                        try { recognition.start(); } catch (err) { isListening = false; btnMicToggle.innerHTML = `🎙️ 음성 인식 시작`; btnMicToggle.className = "bg-accent text-bgDark px-6 py-2.5 rounded-xl font-bold hover:opacity-90 transition text-sm flex items-center gap-2"; }
-                    }
-                }, 300);
+                scheduleSttRestart(sttSessionId, sttRetryDelayMs());
             };
-            try { recognition.start(); } catch (err) { isListening = false; }
+            startSttListening();
         }
 
         // [🔒 가창 안전락 프로세서 · 곡 범위 가사 점프 · 자동 전환 기믹]
@@ -2528,7 +2707,9 @@
                     speech: jumpBuffer,
                     strong: isVoiceStrongNow(),
                     nowMs: now,
-                    lastJump: lastJumpInfo
+                    lastJump: lastJumpInfo,
+                    progress: currentProgress,                 // v7.9: 첫 가사 추정 점프의 70% 진행 가드
+                    lastSpeechAt: lastSpeechResultTime         // v7.9: 최근 발화 신선도
                 });
                 if (jump) { performSpeechJump(jump); return; }
             }
@@ -2572,13 +2753,7 @@
 
         btnMicToggle.addEventListener('click', async () => {
             if (isListening) {
-                isListening = false;
-                try { recognition && recognition.stop(); } catch (err) {}
-                document.getElementById('mic-status').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-danger inline-block mr-1.5 shadow-lg shadow-danger/50"></span> OFF`;
-                document.getElementById('mic-status').className = "flex items-center font-bold text-danger";
-                btnMicToggle.innerHTML = `🎙️ 음성 인식 시작`;
-                btnMicToggle.className = "bg-accent text-bgDark px-6 py-2.5 rounded-xl font-bold hover:opacity-90 transition text-sm flex items-center gap-2";
-                updateBeatOnlyButton();
+                stopSttListening();
                 // v7.7: 음성 없이 박자만으로 넘기는 설정이면 박자 감지는 계속 둡니다.
                 if (beatSettings.beatOnly && beatState.running) {
                     showNotification('음성인식만 중지했습니다. 박자 자동 넘김은 계속 동작합니다.', 'warning');
@@ -2591,7 +2766,7 @@
             await startBeatDetection();
             updateBeatOnlyButton();
             if (!recognition) { initSTT(); return; }
-            try { recognition.start(); } catch (err) {}
+            startSttListening();
         });
 
         // v7.7: 음성인식 없이 박자 감지만 켜고 끄는 버튼
@@ -2783,6 +2958,8 @@
             resetBeatAdvanceState,
             clampBeatsPerSlide,
             isSttLyricsActive,
+            isSttLyricsStale,
+            orderedBigramCoverage,
             isVoiceStrongNow,
             getBeatMemory: function () { return beatMemory; },
             scoreSlideFirstLyric,

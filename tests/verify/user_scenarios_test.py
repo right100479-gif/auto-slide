@@ -420,17 +420,19 @@ def scenario3_chorus_jump():
     core = json.loads(ctx.eval(r'''
     (function () {
       const out = {};
-      const jump = (index, speech, strong) => detectSpeechJump({
+      const jump = (index, speech, strong, extra) => detectSpeechJump(Object.assign({
         slides: slidesData, index: index, speech: speech, strong: !!strong, nowMs: 10000, lastJump: null
-      });
+      }, extra || {}));
       // 뒤쪽(지나온 후렴)으로: 브릿지(3)에서 후렴 첫 가사 → 2 (강한 발성 아님)
       out.backChorus = jump(3, '나의모든발걸음인도하시네', false);
       // 앞쪽으로: 2절(1)에서 후렴 첫 가사 → 2 (강한 발성 아님)
       out.fwdChorus = jump(1, '나의모든발걸음인도하시네', false);
       // 뒤쪽으로: 브릿지(3)에서 1절 첫 가사 → 0
       out.backVerse = jump(3, '내모습이대로사랑하시네', false);
-      // 첫 가사 일부 생략(STT 누락 1음절) → 그래도 후렴(2)으로
-      out.tolerant = jump(3, '나의모든발걸음인도하시', false);
+      // 첫 가사 일부 생략(STT 누락 1음절) → 그래도 후렴(2)으로 (v7.9: 첫 가사 '추정' 이동은 현재 장 70% 이상일 때만)
+      out.tolerant = jump(3, '나의모든발걸음인도하시', false, { progress: 100 });
+      // v7.9: 같은 발화라도 현재 장 진행률이 70% 미만이면 추정 점프를 막아야 함
+      out.tolerantEarly = jump(3, '나의모든발걸음인도하시', false, { progress: 30 });
       // 지금 장(후렴 2)의 자기 가사 반복 → 점프 없음
       out.selfRepeat = jump(2, '나의모든발걸음인도하시네', false);
       // 지금 장의 첫 가사 일부만(7/13자) → 약한 발성에서는 점프 없음(기존 안전장치 유지)
@@ -453,9 +455,12 @@ def scenario3_chorus_jump():
     check('3-3 [뒤쪽] 브릿지(3)에서 1절 첫 가사 → 1절(0)로 점프', 
           core['backVerse'] and core['backVerse']['index'] == 0 and core['backVerse']['forward'] is False,
           core['backVerse'])
-    check('3-4 첫 가사 일부 생략(STT 1음절 누락)도 후렴(2)으로 점프',
+    check('3-4 첫 가사 일부 생략(STT 1음절 누락)도 현재 장 70% 이상이면 후렴(2)으로 점프',
           core['tolerant'] and core['tolerant']['index'] == 2,
           core['tolerant'])
+    check('3-4b v7.9: 첫 가사 추정 점프는 현재 장 진행률 70% 미만에서 차단',
+          core['tolerantEarly'] is None,
+          core['tolerantEarly'])
     check('3-5 지금 장의 가사 반복은 점프하지 않음', core['selfRepeat'] is None, core['selfRepeat'])
     check('3-6 첫 가사 일부(약 54%)만 말한 약한 발성은 점프하지 않음', core['partial'] is None, core['partial'])
     check('3-7 다음 곡 첫 가사(강한 발성 아님) → 다음 곡 후렴(5)으로 점프',
